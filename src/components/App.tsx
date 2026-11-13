@@ -31,7 +31,6 @@ import usePageTracking from "../lib/usePageTracking";
 import { WSOToken } from "../lib/types";
 
 // More component imports
-const Scheduler = lazy(() => import("./views/CourseScheduler/Scheduler"));
 const About = lazy(() => import("./views/Misc/About"));
 const Team = lazy(() => import("./views/Misc/Team"));
 const MobilePrivacyPolicy = lazy(
@@ -39,7 +38,9 @@ const MobilePrivacyPolicy = lazy(
 );
 const FacebookMain = lazy(() => import("./views/Facebook/FacebookMain"));
 const DormtrakMain = lazy(() => import("./views/Dormtrak/DormtrakMain"));
-const FactrakMain = lazy(() => import("./views/Factrak/FactrakMain"));
+const FactrakRoutes = lazy(
+  () => import("./views/CoursesPreview/FactrakRoutes")
+);
 const BooktrakMain = lazy(() => import("./views/Booktrak/BooktrakMain"));
 const DiningMain = lazy(() => import("./views/Dining/DiningMain"));
 const Error404 = lazy(() => import("./views/Errors/Error404"));
@@ -54,9 +55,6 @@ const DiscussionMain = lazy(
   () => import("./views/BulletinsDiscussions/DiscussionMain")
 );
 const AdminMain = lazy(() => import("./views/Admin/AdminMain"));
-const CoursesPreview = lazy(
-  () => import("./views/CoursesPreview/CoursesPreview")
-);
 
 const BulletinsPathRedirect = () => {
   const location = useLocation();
@@ -197,8 +195,8 @@ const App = () => {
           <Route
             path="factrak/*"
             element={
-              <RequireScope token={apiToken} name="factrak">
-                <FactrakMain />
+              <RequireScope token={apiToken} name="courses">
+                <FactrakRoutes />
               </RequireScope>
             }
           />
@@ -218,14 +216,9 @@ const App = () => {
               </RequireScope>
             }
           />
-          <Route path="schedulecourses" element={<Scheduler />} />
           <Route
-            path="courses-preview/*"
-            element={
-              <RequireScope token={apiToken} name="courses">
-                <CoursesPreview />
-              </RequireScope>
-            }
+            path="schedulecourses/*"
+            element={<Navigate to="/factrak" replace />}
           />
           <Route path="dining/*" element={<DiningMain />} />
           <Route

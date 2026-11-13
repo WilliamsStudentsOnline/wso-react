@@ -505,7 +505,7 @@ export const classFacts = (detail: ClassFactSource) => {
   return facts.filter(([, v]) => v !== undefined && v !== null && v !== "");
 };
 
-export const coursesPath = "/courses-preview";
+export const coursesPath = "/factrak";
 
 const seasonLabel = (season?: string) =>
   (season || "")

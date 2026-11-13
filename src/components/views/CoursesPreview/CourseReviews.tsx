@@ -7,7 +7,7 @@ import {
 } from "wso-api-client/lib/services/types";
 import { useAppSelector } from "../../../lib/store";
 import { getWSO } from "../../../lib/authSlice";
-import FactrakRatings from "../Factrak/FactrakRatings";
+import TextRatings from "./TextRatings";
 import {
   hasRatings,
   postedDate,
@@ -174,7 +174,7 @@ const CourseReviews = ({
                   <TextSkeleton lines={6} />
                 ) : (
                   <div className="cp-legacy-ratings">
-                    <FactrakRatings ratings={soleRatings} />
+                    <TextRatings ratings={soleRatings} />
                   </div>
                 )}
               </div>

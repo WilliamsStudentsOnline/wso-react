@@ -3147,6 +3147,18 @@
   outline: none;
 }
 
+.cp-body .cp-exempt {
+  margin-top: 8px;
+}
+
+.cp-body .cp-exempt textarea {
+  min-height: 4.5rem;
+}
+
+.cp-body .cp-exempt textarea:focus::placeholder {
+  color: transparent;
+}
+
 .cp-rf-count {
   align-self: flex-end;
   font-size: var(--cp-fs-sm);

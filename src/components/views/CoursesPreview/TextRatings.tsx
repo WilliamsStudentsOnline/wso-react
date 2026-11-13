@@ -1,9 +1,8 @@
 // React imports
 import React from "react";
-import { Line } from "../../ui";
 import { ModelsFactrakSurveyAvgRatings } from "wso-api-client/lib/services/types";
 
-const FactrakRatings = ({
+const TextRatings = ({
   ratings,
   general = false,
 }: {
@@ -203,18 +202,4 @@ const FactrakRatings = ({
   );
 };
 
-const FactrakRatingsSkeleton = () => (
-  <>
-    <br />
-    {["20%", "50%", "50%", "70%", "30%", "50%", "40%"].map((width, i) => (
-      // eslint-disable-next-line react/no-array-index-key
-      <div key={i}>
-        <Line width={width} />
-      </div>
-    ))}
-    <br />
-  </>
-);
-
-export default FactrakRatings;
-export { FactrakRatingsSkeleton };
+export default TextRatings;

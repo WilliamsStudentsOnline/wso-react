@@ -13,33 +13,20 @@ import {
 import storage from "redux-persist/lib/storage";
 
 import queryBuilderReducer from "../lib/queryBuilderSlice";
-import {
-  courseReducer,
-  schedulerUtilReducer,
-  authReducer,
-  majorRequirementsReducer,
-} from "../reducers";
+import { authReducer } from "../reducers";
 
 const persistedAuthReducer = persistReducer(
   { key: "auth", storage, whitelist: ["identityToken"] },
   authReducer
 );
 
-const persistedCourseSchedulerReducer = persistReducer(
-  { key: "courseScheduler", storage, blacklist: ["gapi", "notifications"] },
-  schedulerUtilReducer
-);
-
 const store = configureStore({
   reducer: {
-    courseState: courseReducer,
-    schedulerUtilState: persistedCourseSchedulerReducer,
     authState: persistedAuthReducer,
     queryBuilder: queryBuilderReducer,
-    majorRequirementsState: majorRequirementsReducer,
   },
   // this is to disable React Toolkit's error message "A non-serializable value was detected in the state"
-  // TODO: stop using non-serializable object `authState.wso` and `schedulerUtilState.gapi`
+  // TODO: stop using non-serializable object `authState.wso`
   // Read https://redux.js.org/faq/organizing-state#can-i-put-functions-promises-or-other-non-serializable-items-in-my-store-state
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
@@ -52,10 +39,9 @@ const store = configureStore({
           PURGE,
           REGISTER, // all above are redux-persist actions
         ],
-        ignoredActionPaths: ["gapi"],
-        ignoredPaths: ["authState.wso", "schedulerUtilState.gapi"],
+        ignoredPaths: ["authState.wso"],
       },
-      // otherwise courseSchduler would result in `(InternalError): too much recursion`
+      // otherwise the non-serializable `authState.wso` would result in `(InternalError): too much recursion`
       // See https://stackoverflow.com/questions/65217815/
       immutableCheck: false,
     }),
