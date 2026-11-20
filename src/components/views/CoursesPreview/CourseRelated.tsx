@@ -72,6 +72,7 @@ const CourseRelated = ({
                     listings={c.listings}
                     title={c.title}
                     strm={last}
+                    mine={{ strm: last }}
                     meta={last ? offeredText(last) : undefined}
                     idPrefix={`cp-rel-p${userID}`}
                     row={rows.rowProps(key, c.crseID, last)}

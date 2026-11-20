@@ -126,6 +126,8 @@ export const AgreeButtons = ({ survey }: { survey: ModelsFactrakSurvey }) => {
 };
 
 type ReviewCardProps = {
+  id?: string;
+  flash?: boolean;
   title: ReactNode;
   titleTo?: string;
   date?: string;
@@ -134,9 +136,12 @@ type ReviewCardProps = {
   recommend?: boolean | null;
   takeAgain?: boolean | null;
   actions?: ReactNode;
+  children?: ReactNode;
 };
 
 const ReviewCard = ({
+  id,
+  flash,
   title,
   titleTo,
   date,
@@ -145,8 +150,9 @@ const ReviewCard = ({
   recommend,
   takeAgain,
   actions,
+  children,
 }: ReviewCardProps) => (
-  <li className="cp-review">
+  <li id={id} className={flash ? "cp-review cp-rv--flash" : "cp-review"}>
     <div className="cp-review-head">
       {titleTo ? (
         <Link
@@ -170,6 +176,7 @@ const ReviewCard = ({
       {answer(takeAgain, ...AGAIN)}
       <span className="cp-review-actions">{actions}</span>
     </div>
+    {children}
   </li>
 );
 

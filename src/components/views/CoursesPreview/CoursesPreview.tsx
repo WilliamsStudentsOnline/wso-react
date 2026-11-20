@@ -27,6 +27,14 @@ import ProfessorPage, { professorFlag } from "./ProfessorPage";
 import RatingChip, { FactrakScores } from "./RatingChip";
 import Combobox from "./Combobox";
 import TermHeader, { ALL_TERMS } from "./TermHeader";
+import MyCoursesView from "./MyCoursesView";
+import MyReviews from "./MyReviews";
+import {
+  MyCoursesContext,
+  termOf,
+  useMyCourses,
+  useMyCoursesState,
+} from "./MyCourses";
 import { Collapse } from "./Collapse";
 import { DeptProfsSkeleton, InlineSkeleton, RowSkeletons } from "./Skeletons";
 import {
@@ -44,6 +52,7 @@ import {
   Filters,
   matchesFilters,
   MODE_KEY,
+  scheduledSlots,
   professorPath,
   coursesPath,
   QFR_LABEL,
@@ -71,7 +80,7 @@ import {
 } from "../../../constants/constants";
 import "./CoursesPreview.css";
 
-const MODES = ["browse", "departments"] as const;
+const MODES = ["browse", "departments", "mine", "reviews"] as const;
 type Mode = (typeof MODES)[number];
 
 const STRM_KEY = "coursesPreview.strm";
@@ -414,6 +423,11 @@ const CoursesPreview = () => {
     [wso]
   );
 
+  const loadLightTerm = useCallback(
+    (term: number) => loadTerm(term, false),
+    [loadTerm]
+  );
+
   const loadScores = useCallback(
     (term: number): Promise<FactrakScores> => {
       const cached = scoreCache.current.get(term);
@@ -665,12 +679,23 @@ const CoursesPreview = () => {
       .map((code) => ({ value: code, label: componentLabel(code) }));
   }, [courses]);
 
+  const myCourses = useMyCourses();
+  const schedule = useMemo(() => {
+    const slots = scheduledSlots(myCourses.entries, strm);
+    const crseIDs = new Set<string>();
+    myCourses.entries.forEach((e) => {
+      const t = termOf(e);
+      if (!e.hidden && e.crseID && t && t.strm === strm) crseIDs.add(e.crseID);
+    });
+    return { slots, crseIDs };
+  }, [myCourses.entries, strm]);
+
   const filtered = useMemo(
     () =>
       (courses || [])
-        .filter((c) => matchesFilters(c, filters))
+        .filter((c) => matchesFilters(c, filters, schedule))
         .sort(byFirstCode),
-    [courses, filters]
+    [courses, filters, schedule]
   );
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
@@ -687,6 +712,17 @@ const CoursesPreview = () => {
     rows.close();
     if (next !== mode) scrollPageTo(0);
   };
+
+  const wantedReview = myCourses.focusReview;
+  useEffect(() => {
+    if (wantedReview !== null && mode !== "reviews") switchMode("reviews");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantedReview]);
+
+  const editReviewParam = urlParams.get("editReview");
+  useEffect(() => {
+    if (editReviewParam && mode !== "reviews") switchMode("reviews");
+  }, [editReviewParam, mode, switchMode]);
 
   const openDepartment = (abbrev: string) => {
     rows.close();
@@ -846,6 +882,7 @@ const CoursesPreview = () => {
             strm={r.lastOffered && r.lastOffered.strm}
             tags={<DreqBadges dreqs={courseDreqs(r)} />}
             idPrefix="cp-all"
+            mine={{}}
             meta={
               r.lastOffered
                 ? offeredText(r.lastOffered.strm, r.lastOffered.label)
@@ -896,6 +933,20 @@ const CoursesPreview = () => {
               label: "Departments",
               active: mode === "departments",
               onClick: () => switchMode("departments"),
+            },
+            {
+              type: "button",
+              id: "mine",
+              label: "Your courses",
+              active: mode === "mine",
+              onClick: () => switchMode("mine"),
+            },
+            {
+              type: "button",
+              id: "reviews",
+              label: "Your reviews",
+              active: mode === "reviews",
+              onClick: () => switchMode("reviews"),
             },
           ]}
         />
@@ -949,7 +1000,11 @@ const CoursesPreview = () => {
               </p>
             )}
 
-            {mode === "browse" && strm === ALL_TERMS ? (
+            {mode === "mine" ? (
+              <MyCoursesView terms={terms} loadTerm={loadLightTerm} />
+            ) : mode === "reviews" ? (
+              <MyReviews />
+            ) : mode === "browse" && strm === ALL_TERMS ? (
               <>
                 {termHeader}
                 {allTimeList(true, true)}
@@ -1108,6 +1163,16 @@ const CoursesPreview = () => {
                           }
                         />
                         Hide cancelled
+                      </label>
+                      <label className="cp-check">
+                        <input
+                          type="checkbox"
+                          checked={filters.hideConflicts}
+                          onChange={(e) =>
+                            setFilter("hideConflicts", e.target.checked)
+                          }
+                        />
+                        Hide conflicts with my current schedule
                       </label>
                     </div>
                   </div>
@@ -1380,12 +1445,18 @@ const CoursesPreview = () => {
 const loadMotionFeatures = () =>
   import("./motionFeatures").then((mod) => mod.default);
 
-const CoursesPreviewRoot = () => (
-  <MotionConfig reducedMotion="user">
-    <LazyMotion features={loadMotionFeatures} strict>
-      <CoursesPreview />
-    </LazyMotion>
-  </MotionConfig>
-);
+const CoursesPreviewWithMyCourses = () => {
+  const wso = useAppSelector(getWSO);
+  const myCourses = useMyCoursesState(wso);
+  return (
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadMotionFeatures} strict>
+        <MyCoursesContext.Provider value={myCourses}>
+          <CoursesPreview />
+        </MyCoursesContext.Provider>
+      </LazyMotion>
+    </MotionConfig>
+  );
+};
 
-export default CoursesPreviewRoot;
+export default CoursesPreviewWithMyCourses;

@@ -7,14 +7,23 @@ import {
 import {
   catalogYearOf,
   classFacts,
+  componentName,
   coursePagePath,
   codeDreqs,
   hasMultipleCodes,
   liveSections,
   meetingText,
+  sectionName,
 } from "./courseUtils";
-import { DreqBadges, Facts, InstructorList } from "./CourseParts";
+import {
+  DreqBadges,
+  Facts,
+  InstructorList,
+  SectionToggle,
+  useSectionToggle,
+} from "./CourseParts";
 import CatalogText, { catalogPlainText } from "./CatalogText";
+import { useMyCourses } from "./MyCourses";
 
 type CourseDetailProps = {
   detail: CoursesCourseInSemesterResponse | null;
@@ -29,9 +38,14 @@ const CourseDetail = ({
   detailLoading,
   canonical,
 }: CourseDetailProps) => {
+  const my = useMyCourses();
   const crseID =
     (detail && detail.crseID) || (canonical && canonical.crseID) || "";
   const strm = detail ? detail.strm : undefined;
+  const { busySection, sectionError, toggleSection } = useSectionToggle(
+    crseID,
+    strm
+  );
   const title = (detail && detail.title) || (canonical && canonical.title);
   if (!title || detailLoading) return null;
   const year = catalogYearOf(strm);
@@ -54,6 +68,13 @@ const CourseDetail = ({
   const sections = detail ? liveSections(detail.sections) : [];
   const components = new Set(sections.map((s) => s.component));
   const showCodes = hasMultipleCodes(sections);
+  const myEntry = strm && crseID ? my.find(crseID, strm) : undefined;
+  const missing = (
+    (myEntry &&
+      (myEntry.sections || []).length > 0 &&
+      myEntry.missingComponents) ||
+    []
+  ).map(componentName);
   const description =
     (detail && detail.description) || (canonical && canonical.description);
 
@@ -102,6 +123,11 @@ const CourseDetail = ({
                 <th>Instructor</th>
                 <th>Times</th>
                 <th>Class#</th>
+                {strm && (
+                  <th>
+                    <span className="cp-sr">Your courses</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -129,10 +155,35 @@ const CourseDetail = ({
                       </span>
                     )}
                   </td>
+                  {strm && (
+                    <td className="cp-sec-cell">
+                      {s.classNbr && (
+                        <SectionToggle
+                          chosen={!!my.bySection(strm, s.classNbr)}
+                          busy={busySection === s.classNbr}
+                          label={sectionName(s, showCodes)}
+                          section={s}
+                          strm={strm}
+                          onClick={() => toggleSection(s.classNbr || 0)}
+                        />
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
+        )}
+        {sections.length > 0 && missing.length > 0 && (
+          <p className="cp-sec-note cp-sec-note--remind">
+            Remember to add the {missing.join(" and ")}{" "}
+            {missing.length > 1 ? "sections" : "section"}.
+          </p>
+        )}
+        {sectionError && (
+          <p className="cp-sec-note" role="alert">
+            {sectionError}
+          </p>
         )}
         {earlier.length > 0 && (
           <p className="cp-sum-term cp-subtle">

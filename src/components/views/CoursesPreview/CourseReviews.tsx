@@ -18,6 +18,7 @@ import { StripsSkeleton, TextSkeleton } from "./Skeletons";
 import RatingStrips, { stripQuestions } from "./RatingStrips";
 import ReviewCard, { AgreeButtons, FlagButton } from "./ReviewCard";
 import { useLiveEffect } from "./hooks";
+import MyReviewSection, { useMyReviews } from "./MyReviewSection";
 import {
   ReviewFeed,
   ReviewsUnavailable,
@@ -120,6 +121,12 @@ const CourseReviews = ({
   );
   const feed = usePagedReviews(fetchPage, crseID);
   const { status } = feed;
+  const myReviews = useMyReviews();
+  const mine = myReviews.filter(
+    (r) =>
+      r.crseID === crseID && (!professorID || r.professorID === professorID)
+  );
+  const mineIDs = new Set(mine.map((r) => r.id || 0));
 
   const settled = ratingsState !== "loading" && !feed.loading;
   useEffect(() => {
@@ -157,6 +164,7 @@ const CourseReviews = ({
         <ReviewsUnavailable status={status} />
       ) : (
         <>
+          <MyReviewSection reviews={mine} titleOf="professor" />
           {soleProf > 0 &&
             (ratingsState === "loading" ||
               (ratingsState === "ok" && hasRatings(soleRatings))) && (
@@ -201,6 +209,7 @@ const CourseReviews = ({
               empty="No reviews yet."
               mismatch="we couldn't match to a time this professor taught it"
               renderReview={(r) => <Review key={r.id} review={r} />}
+              hide={mineIDs}
             />
           </div>
         </>
