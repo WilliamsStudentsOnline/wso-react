@@ -12,6 +12,7 @@ const prodProxy = {
   },
 };
 
+// Set WSO_API_PROXY=http://localhost:8080 to send /api to a local wso-go backend
 const apiProxy = {
   target: process.env.WSO_API_PROXY || "https://wso-dev.williams.edu",
   changeOrigin: true,
@@ -36,7 +37,8 @@ export default defineConfig(({ mode }) => ({
     port: 3000,
     proxy: {
       "/api": apiProxy,
-      "/pic": apiProxy,
+      // Pictures stay on wso-dev even when /api goes to a local backend.
+      "/pic": { ...apiProxy, target: "https://wso-dev.williams.edu" },
       // fetch JSONs from prod
       "/dining.json": prodProxy,
       "/library.json": prodProxy,

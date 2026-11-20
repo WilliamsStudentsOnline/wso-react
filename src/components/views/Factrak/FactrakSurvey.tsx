@@ -4,7 +4,7 @@ import "../../stylesheets/FactrakSurvey.css";
 
 // Redux/ Routing imports
 import { useAppSelector } from "../../../lib/store";
-import { getWSO } from "../../../lib/authSlice";
+import { getWSO, getCurrUser } from "../../../lib/authSlice";
 import { useNavigate, useParams, useLocation } from "react-router";
 import {
   FactrakSurveyCreateParams,
@@ -21,6 +21,7 @@ type FactrakSurveyState = {
 
 const FactrakSurvey = ({ edit }: { edit: boolean }) => {
   const wso = useAppSelector(getWSO);
+  const currUser = useAppSelector(getCurrUser);
   const navigateTo = useNavigate();
   const params = useParams();
   const location = useLocation();
@@ -80,6 +81,11 @@ const FactrakSurvey = ({ edit }: { edit: boolean }) => {
         const surveyResponse = await wso.factrakService.getSurvey(surveyID);
         const surveyData = surveyResponse.data;
 
+        if (surveyData?.userID !== currUser?.id) {
+          navigateTo("/403", { replace: true });
+          return;
+        }
+
         // Could use a defaultSurvey and update that object, but will hardly save any lines.
         updateSurvey(surveyData ?? null);
         updateProf(surveyData?.professor ?? null);
@@ -119,10 +125,10 @@ const FactrakSurvey = ({ edit }: { edit: boolean }) => {
       }
     };
 
-    if (surveyParam) loadSurvey(parseInt(surveyParam));
+    if (surveyParam && currUser) loadSurvey(parseInt(surveyParam));
     if (professorParam) loadProf(parseInt(professorParam));
     loadAreasOfStudy();
-  }, [professorParam, surveyParam, wso]);
+  }, [professorParam, surveyParam, wso, currUser]);
 
   const submitHandler: React.FormEventHandler<HTMLFormElement> = async (
     event

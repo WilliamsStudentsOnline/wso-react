@@ -23,10 +23,12 @@ const FactrakComment = ({
     userID: -1,
   },
   showProf,
+  coursePath,
 }: {
   abridged: boolean;
   comment?: ModelsFactrakSurvey;
   showProf: boolean;
+  coursePath?: (survey: ModelsFactrakSurvey) => string | undefined;
 }) => {
   const dispatch = useAppDispatch();
   const currUser = useAppSelector(getCurrUser);
@@ -281,10 +283,14 @@ const FactrakComment = ({
 
   // Generate Course Link
   const courseLink = () => {
+    const override = coursePath && coursePath(survey);
     return (
       <>
         {showProf && survey.course ? ` | ` : ""}
-        <Link to={`/factrak/courses/${survey.courseID}`}>
+        <Link
+          to={override || `/factrak/courses/${survey.courseID}`}
+          state={override ? { fromList: true } : undefined}
+        >
           {survey.course
             ? `${survey.course.areaOfStudy?.abbreviation} ${survey.course.number}`
             : ""}

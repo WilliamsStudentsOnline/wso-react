@@ -54,8 +54,7 @@ const FactrakRatings = ({
       <li>
         The courses taught are&nbsp;
         <u>{STIMULATING_DESCR[Math.round(ratings.avgCourseStimulating)]}</u>
-        &nbsp;when compared to other would take another course (
-        {ratings.numCourseStimulating}
+        &nbsp;when compared to other courses ({ratings.numCourseStimulating}
         &nbsp;surveys).
       </li>
     );

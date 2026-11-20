@@ -9,7 +9,6 @@ import FactrakSurvey from "./FactrakSurvey";
 import FactrakLayout from "./FactrakLayout";
 import FactrakAOS from "./FactrakAOS";
 import FactrakCourse from "./FactrakCourse";
-import FactrakProfessor from "./FactrakProfessor";
 import FactrakSearch from "./FactrakSearch";
 import FactrakProfessorRankings from "./FactrakProfessorRankings";
 import FactrakCourseRankings from "./FactrakCourseRankings";
@@ -18,7 +17,7 @@ import Error404 from "../Errors/Error404";
 // Redux/ Router imports
 import { useAppSelector } from "../../../lib/store";
 import { getCurrUser, getAPIToken } from "../../../lib/authSlice";
-import { Routes, Route, Navigate, useNavigate } from "react-router";
+import { Routes, Route, Navigate, useNavigate, useParams } from "react-router";
 
 // Additional Imports
 import { scopes, containsOneOfScopes } from "../../../lib/general";
@@ -45,6 +44,11 @@ const RequirePolicy = ({
 
   // otherwise, redirect to policy page
   return <Navigate to="/factrak/policy" replace />;
+};
+
+const ProfessorRedirect = () => {
+  const { profID } = useParams();
+  return <Navigate to={`/courses-preview/professor/${profID}`} replace />;
 };
 
 const FactrakMain = () => {
@@ -117,14 +121,7 @@ const FactrakMain = () => {
             </RequirePolicy>
           }
         />
-        <Route
-          path="professors/:profID"
-          element={
-            <RequirePolicy token={token}>
-              <FactrakProfessor />
-            </RequirePolicy>
-          }
-        />
+        <Route path="professors/:profID" element={<ProfessorRedirect />} />
         <Route
           path="search"
           element={
