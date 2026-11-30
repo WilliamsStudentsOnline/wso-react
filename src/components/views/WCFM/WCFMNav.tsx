@@ -33,9 +33,9 @@ const WCFMNav = () => {
         <i className="material-icons" aria-hidden="true">
           cell_tower
         </i>
-        <span className="wcfm-nav-arrow" aria-hidden="true">
-          ▾
-        </span>
+        <i className="material-icons nav-user-caret" aria-hidden="true">
+          expand_more
+        </i>
       </button>
       {open && (
         <div className="wcfm-nav-panel">

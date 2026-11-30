@@ -225,8 +225,11 @@ nav.site-nav button.wcfm-nav-button {
   gap: 0;
 }
 
-nav.site-nav button.wcfm-nav-button .wcfm-nav-arrow {
-  margin-left: 0.25em;
+nav.site-nav button.nav-icon-button.wcfm-nav-button .nav-user-caret {
+  font-size: 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-left: -1px;
 }
 
 nav.site-nav .wcfm-nav-panel {
@@ -234,6 +237,6 @@ nav.site-nav .wcfm-nav-panel {
   top: 100%;
   left: 0;
   z-index: 500;
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--nav-dropdown-border);
   text-align: left;
 }
