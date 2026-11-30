@@ -4302,6 +4302,17 @@ nav.site-nav .avatar .nav-skeleton-circle {
   background-size: 400% 400%;
   animation: nav-skeleton-pulse 1.2s ease-in-out infinite;
 }
+nav.site-nav .avatar .nav-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--border-divider);
+  color: var(--border-input);
+  font-size: 22px;
+}
 @keyframes nav-skeleton-pulse {
   0% {
     background-position: 0% 0%;

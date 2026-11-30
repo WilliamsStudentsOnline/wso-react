@@ -1,6 +1,6 @@
 // React Imports
 import React, { useState, useEffect } from "react";
-import { Line, Photo } from "../../ui";
+import { Line, ProfilePhoto } from "../../ui";
 
 // Redux/ Routing imports
 import { useAppSelector } from "../../../lib/store";
@@ -22,12 +22,15 @@ const FacebookUser = () => {
   const [viewPerson, updateTarget] = useState<
     ResponsesGetUserResponseUser | undefined
   >(undefined);
-  const [userPhoto, updateUserPhoto] = useState("");
+  const [userPhoto, updateUserPhoto] = useState<string | null | undefined>(
+    undefined
+  );
   const [photoReported, updatePhotoReported] = useState(false);
 
   useEffect(() => {
     const loadTarget = async () => {
       updatePhotoReported(false);
+      updateUserPhoto(undefined);
       if (!params.userID) {
         navigateTo("/404", { replace: true });
         return;
@@ -44,6 +47,8 @@ const FacebookUser = () => {
           );
 
           updateUserPhoto(URL.createObjectURL(photoResponse));
+        } else {
+          updateUserPhoto(null);
         }
       } catch (error) {
         // 1404 means user not at williams, 404 means user does not exist in DB
@@ -57,7 +62,7 @@ const FacebookUser = () => {
           navigateTo("/error", { replace: true, state: { error } });
           return;
         }
-        updateUserPhoto("");
+        updateUserPhoto(null);
       }
     };
 
@@ -313,9 +318,7 @@ const FacebookUser = () => {
   };
 
   const picture = () => {
-    if (userPhoto === undefined) return <Photo />;
-
-    return <img src={userPhoto} alt="avatar" />;
+    return <ProfilePhoto src={userPhoto} />;
   };
 
   const reportPhotoHandler = async () => {

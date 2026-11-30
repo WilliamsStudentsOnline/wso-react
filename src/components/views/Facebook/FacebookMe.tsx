@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router";
-import { CircularLoader, Photo } from "../../ui";
+import { CircularLoader, ProfilePhoto } from "../../ui";
 import { useAppDispatch, useAppSelector } from "../../../lib/store";
 import { getCurrUser, getWSO, updateUser } from "../../../lib/authSlice";
 import { userTypeAlumni, userTypeStudent } from "../../../constants/general";
@@ -48,7 +48,9 @@ const FacebookMe = () => {
   const [savedOffCycle, setSavedOffCycle] = useState(currUser?.offCycle);
   const [savedPronounOverride, setSavedPronounOverride] = useState("");
 
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null | undefined>(
+    undefined
+  );
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [submitting, updateSubmitting] = useState(false);
 
@@ -87,9 +89,13 @@ const FacebookMe = () => {
           } catch {
             if (isMounted) setPhotoUrl(null);
           }
+        } else {
+          setPhotoUrl(null);
         }
       } catch (error) {
-        if (isMounted) showAlert(errorMessage(error, "Failed to load profile"));
+        if (!isMounted) return;
+        setPhotoUrl(null);
+        showAlert(errorMessage(error, "Failed to load profile"));
       }
     };
 
@@ -217,7 +223,7 @@ const FacebookMe = () => {
           ) : null}
           <aside className="picture">
             <div className="facebook-avatar">
-              {photoUrl ? <img src={photoUrl} alt="avatar" /> : <Photo />}
+              <ProfilePhoto src={photoUrl} />
               <button
                 type="button"
                 className="facebook-avatar__action"
