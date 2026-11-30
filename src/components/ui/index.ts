@@ -13,6 +13,9 @@ export {
   CircularLoader,
 } from "./Skeleton";
 
+export { default as ProfilePhoto } from "./ProfilePhoto";
+export type { ProfilePhotoProps } from "./ProfilePhoto";
+
 export { default as Pagination } from "./Pagination";
 export type { PaginationProps } from "./Pagination";
 export { default as PaginationButtons } from "./Pagination";

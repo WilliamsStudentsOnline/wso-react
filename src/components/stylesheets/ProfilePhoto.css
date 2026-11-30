@@ -1,0 +1,14 @@
+.profile-photo-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 300px;
+  margin: 0.25em auto;
+  border-radius: 2px;
+  background: var(--skeleton-base);
+  color: var(--skeleton-highlight);
+}
+
+.profile-photo-fallback .material-icons {
+  font-size: 6em;
+}

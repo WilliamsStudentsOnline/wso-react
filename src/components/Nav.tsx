@@ -41,7 +41,9 @@ const Nav = () => {
   const [openDropdown, setOpenDropdown] = useState<"more" | "user" | null>(
     null
   );
-  const [userPhoto, updateUserPhoto] = useState<string | undefined>(undefined);
+  const [userPhoto, updateUserPhoto] = useState<string | null | undefined>(
+    undefined
+  );
 
   useEffect(() => {
     let photoUrl: string | undefined;
@@ -61,7 +63,7 @@ const Nav = () => {
         photoUrl = URL.createObjectURL(photoResponse);
         updateUserPhoto(photoUrl);
       } catch {
-        // Do nothing - it's okay to gracefully handle this.
+        if (!cancelled) updateUserPhoto(null);
       }
     };
 
@@ -135,10 +137,23 @@ const Nav = () => {
             }}
           >
             <span className="avatar">
-              {userPhoto ? (
-                <img src={userPhoto} alt="avatar" />
-              ) : (
+              {userPhoto === undefined && (
                 <span className="nav-skeleton-circle" aria-hidden="true" />
+              )}
+              {userPhoto === null && (
+                <i
+                  className="material-icons nav-avatar-fallback"
+                  aria-hidden="true"
+                >
+                  person
+                </i>
+              )}
+              {userPhoto && (
+                <img
+                  src={userPhoto}
+                  alt="avatar"
+                  onError={() => updateUserPhoto(null)}
+                />
               )}
             </span>
             <i className="material-icons nav-user-caret" aria-hidden="true">

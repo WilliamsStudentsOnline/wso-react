@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router";
 
 // Additional Imports
+import { ProfilePhoto } from "../../ui";
 import { userTypeStudent } from "../../../constants/general";
 import { getWSO } from "../../../lib/authSlice";
 import { useAppSelector } from "../../../lib/store";
@@ -18,19 +19,23 @@ const FacebookGridUser = ({
   gridUserClassYear: string;
 }) => {
   const wso = useAppSelector(getWSO);
-  const [userPhoto, updateUserPhoto] = useState<string | undefined>(undefined);
+  const [userPhoto, updateUserPhoto] = useState<string | null | undefined>(
+    undefined
+  );
 
   useEffect(() => {
     const loadPhoto = async () => {
+      if (!gridUser.unixID) {
+        updateUserPhoto(null);
+        return;
+      }
       try {
-        if (gridUser.unixID) {
-          const photoResponse = await wso.userService.getUserLargePhoto(
-            gridUser.unixID
-          );
-          updateUserPhoto(URL.createObjectURL(photoResponse));
-        }
-      } catch (error) {
-        // eslint-disable-next-line no-empty
+        const photoResponse = await wso.userService.getUserLargePhoto(
+          gridUser.unixID
+        );
+        updateUserPhoto(URL.createObjectURL(photoResponse));
+      } catch {
+        updateUserPhoto(null);
       }
     };
 
@@ -77,7 +82,7 @@ const FacebookGridUser = ({
       <div className="third">
         <div className="profile-photo">
           <Link to={`/facebook/users/${gridUser.id}`}>
-            <img src={userPhoto} alt="avatar" />
+            <ProfilePhoto src={userPhoto} width="100%" height="100%" />
           </Link>
         </div>
       </div>
