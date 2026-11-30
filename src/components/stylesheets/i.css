@@ -226,7 +226,7 @@ nav.site-nav .dropdown-content {
   list-style: none;
   padding: 0;
   margin: 0;
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--nav-dropdown-border);
   text-align: left;
   width: max-content;
   min-width: 100%;

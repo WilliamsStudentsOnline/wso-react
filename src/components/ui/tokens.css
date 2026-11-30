@@ -53,6 +53,7 @@
   --brand-selected-bg: #e5dcfb;
 
   --nav-bg: #282e42;
+  --nav-dropdown-border: var(--nav-bg);
 
   --font-family-sans:
     "Source Sans Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -120,4 +121,5 @@
   --brand-selected-bg: var(--brand-tint-strong);
 
   --nav-bg: #1a1e2c;
+  --nav-dropdown-border: var(--border-default);
 }
