@@ -2,30 +2,19 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
-import { useAppDispatch, useAppSelector } from "../lib/store";
-import { getAddedCourses } from "../selectors/course";
-import { doLoadCatalog } from "../actions/course";
-import { CURRENT_TERM_SEMESTER_INDEX } from "../lib/scheduler";
-import { SEMESTERS } from "../constants/constants";
+import { useAppSelector } from "../lib/store";
+import { getTokenLevel, getWSO } from "../lib/authSlice";
+import { MyCourse, termOf } from "./views/CoursesPreview/MyCourses";
+import {
+  codes,
+  coursesPath,
+  MODE_KEY,
+  normalizeDays,
+  padTime,
+  saveSession,
+} from "./views/CoursesPreview/courseUtils";
 
 dayjs.extend(customParseFormat);
-
-type Meeting = {
-  days?: string;
-  start?: string;
-  end?: string;
-  facility?: string;
-};
-
-type ScheduleCourse = {
-  department?: string;
-  number?: string | number;
-  titleLong?: string;
-  titleShort?: string;
-  semester?: string;
-  peoplesoftNumber?: number;
-  meetings?: Meeting[] | null;
-};
 
 type TodaySlot = {
   key: string;
@@ -40,35 +29,30 @@ type TodaySlot = {
 
 const DAY_LETTERS = ["", "M", "T", "W", "R", "F"] as const;
 
-const meetingOnDay = (days: string | undefined, dayLetter: string) => {
-  if (!days || days === "FORG") return false;
-  if (days === "M-F") return true;
-  return days.includes(dayLetter);
-};
-
 const formatTime = (hhmm?: string) => {
   if (!hhmm) return "";
-  const parsed = dayjs(hhmm, "HH:mm");
+  const parsed = dayjs(padTime(hhmm), "HH:mm");
   return parsed.isValid() ? parsed.format("h:mm A") : hhmm;
 };
 
-const buildTodaySlots = (courses: ScheduleCourse[], dayLetter: string) => {
+const buildTodaySlots = (entries: MyCourse[], dayLetter: string) => {
   const slots: TodaySlot[] = [];
-  courses.forEach((course) => {
-    const code = `${course.department ?? ""} ${course.number ?? ""}`.trim();
-    const title = course.titleShort || course.titleLong || "";
-    (course.meetings || []).forEach((meeting, idx) => {
-      if (!meetingOnDay(meeting.days, dayLetter)) return;
-      if (!meeting.start) return;
-      slots.push({
-        key: `${course.peoplesoftNumber ?? code}-${idx}-${meeting.start}`,
-        start: meeting.start,
-        end: meeting.end || meeting.start,
-        startLabel: formatTime(meeting.start),
-        endLabel: formatTime(meeting.end),
-        code,
-        title,
-        place: meeting.facility || "",
+  entries.forEach((entry) => {
+    (entry.sections || []).forEach((section) => {
+      const code = section.code || codes(entry)[0] || "";
+      (section.meetings || []).forEach((meeting, idx) => {
+        if (!normalizeDays(meeting.days).includes(dayLetter)) return;
+        if (!meeting.start) return;
+        slots.push({
+          key: `${entry.id}-${section.classNbr}-${idx}`,
+          start: padTime(meeting.start),
+          end: padTime(meeting.end || meeting.start),
+          startLabel: formatTime(meeting.start),
+          endLabel: formatTime(meeting.end),
+          code,
+          title: entry.title || "",
+          place: meeting.facility || "",
+        });
       });
     });
   });
@@ -77,54 +61,62 @@ const buildTodaySlots = (courses: ScheduleCourse[], dayLetter: string) => {
 };
 
 const HomepageSchedule = () => {
-  const dispatch = useAppDispatch();
-  const added = useAppSelector(getAddedCourses) as ScheduleCourse[];
-  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const wso = useAppSelector(getWSO);
+  const canLoad = useAppSelector(getTokenLevel) >= 3;
+  const [strm, setStrm] = useState<number | null>(null);
+  const [entries, setEntries] = useState<MyCourse[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (added.length > 0) return undefined;
-    if (!localStorage.getItem("added")) return undefined;
+    if (!canLoad) return undefined;
 
     let cancelled = false;
-    setLoadingCatalog(true);
-    fetch("/courses.json", {
-      headers: { "X-Requested-With": "XMLHttpRequest" },
-    })
-      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-      .then((data) => {
-        if (!cancelled) dispatch(doLoadCatalog(data));
+    setLoading(true);
+    Promise.all([
+      wso.coursesService.listCourseTerms(),
+      wso.coursesService.listMyCourses(),
+    ])
+      .then(([termsRes, myRes]) => {
+        if (cancelled) return;
+        const current = (termsRes.data || []).find((t) => t.current);
+        setStrm(current?.strm ?? null);
+        setEntries(myRes.data || []);
       })
       .catch(() => undefined)
       .finally(() => {
-        if (!cancelled) setLoadingCatalog(false);
+        if (!cancelled) setLoading(false);
       });
 
     return () => {
       cancelled = true;
-      setLoadingCatalog(false);
+      setLoading(false);
     };
-  }, [added.length, dispatch]);
+  }, [wso, canLoad]);
 
-  const semester = SEMESTERS[CURRENT_TERM_SEMESTER_INDEX];
   const today = new Date();
-  const dayLetter = DAY_LETTERS[today.getDay()] || "";
-  const semesterCourses = useMemo(
-    () => added.filter((c) => c.semester === semester),
-    [added, semester]
+  // current term over the summer is the coming fall
+  const summer = today.getMonth() >= 5 && today.getMonth() <= 7;
+  const dayLetter = summer ? "" : DAY_LETTERS[today.getDay()] || "";
+  const termCourses = useMemo(
+    () =>
+      strm === null
+        ? []
+        : entries.filter((e) => !e.hidden && termOf(e)?.strm === strm),
+    [entries, strm]
   );
 
   const slots = useMemo(
-    () => (dayLetter ? buildTodaySlots(semesterCourses, dayLetter) : []),
-    [semesterCourses, dayLetter]
+    () => (dayLetter ? buildTodaySlots(termCourses, dayLetter) : []),
+    [termCourses, dayLetter]
   );
 
-  const hasCourses = semesterCourses.length > 0;
-  const showOpen = !loadingCatalog && !hasCourses;
+  const hasCourses = termCourses.length > 0;
+  const showOpen = !loading && !hasCourses;
 
   const emptyMessage = (() => {
-    if (loadingCatalog) return "Loading schedule…";
+    if (loading) return "Loading schedule…";
     if (!hasCourses) return "No courses in your schedule yet.";
-    if (!dayLetter) return "No weekday classes today.";
+    if (!dayLetter) return "No classes today.";
     if (slots.length === 0) return "No classes in your schedule today.";
     return null;
   })();
@@ -138,7 +130,11 @@ const HomepageSchedule = () => {
           {showOpen ? (
             <>
               {" "}
-              <Link className="home-schedule-open" to="/schedulecourses">
+              <Link
+                className="home-schedule-open"
+                to={strm ? `${coursesPath}?term=${strm}` : coursesPath}
+                onClick={() => saveSession(MODE_KEY, "mine")}
+              >
                 Open →
               </Link>
             </>

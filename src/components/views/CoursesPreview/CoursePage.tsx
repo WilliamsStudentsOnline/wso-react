@@ -28,6 +28,7 @@ import {
   coursePagePath,
   hasMultipleCodes,
   meetingText,
+  sectionName,
   pageScroller,
   termLabelOf,
   uniqueByStrm,
@@ -39,7 +40,9 @@ import {
   Facts,
   InstructorList,
   OfferedHistory,
+  SectionToggle,
   TabBar,
+  useSectionToggle,
 } from "./CourseParts";
 import CatalogText from "./CatalogText";
 import CourseRelated from "./CourseRelated";
@@ -47,7 +50,9 @@ import CourseReviews from "./CourseReviews";
 import { CoursePageSkeleton } from "./Skeletons";
 import RatingChip from "./RatingChip";
 import TermHeader from "./TermHeader";
+import { useMyCourses } from "./MyCourses";
 import { useRemembered, useScrollMemory } from "./PageMemory";
+import useCourseActions from "./CourseActions";
 import { NO_FACTRAK, useFactrakAccess } from "./reviewUtils";
 import { useLiveEffect, useStickyHeight } from "./hooks";
 
@@ -98,6 +103,7 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
   const [ready, setReady] = useState(false);
   const [score, setScore] = useState<CoursesCourseFactrakResponse>();
   const [relatedOpened, setRelatedOpened] = useState(false);
+  const my = useMyCourses();
 
   useEffect(() => {
     if (tab === "related") setRelatedOpened(true);
@@ -130,6 +136,11 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
     (history.length === 0 || history.some((h) => h.strm === termParam))
       ? termParam
       : defaultTerm;
+
+  const { busySection, sectionError, toggleSection } = useSectionToggle(
+    crseID,
+    strm
+  );
 
   useLiveEffect(
     (live) => {
@@ -214,6 +225,13 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
       panel.getBoundingClientRect().top - sticky.getBoundingClientRect().bottom;
   }, [tab]);
 
+  const actions = useCourseActions({
+    crseID,
+    title: (detail && detail.title) || (canonical && canonical.title) || "",
+    mine: { strm, sections: detail ? detail.sections : [] },
+    active: true,
+  });
+
   if (canonicalError && !detail) {
     return (
       <div className="cp-page">
@@ -256,6 +274,7 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
                 {detail && detail.status === "cancelled" && (
                   <em className="cp-badge cp-badge--muted">cancelled</em>
                 )}
+                <span className="cp-page-actions">{actions.buttons}</span>
               </div>
             </div>
 
@@ -276,6 +295,8 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
               panelPrefix="cp-tabpanel"
             />
           </div>
+
+          {actions.panel}
 
           <div
             className="cp-tabpanel"
@@ -443,6 +464,16 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
                       {s.status === "cancelled" && (
                         <em className="cp-badge cp-badge--muted">cancelled</em>
                       )}
+                      {strm && s.classNbr && s.status !== "cancelled" && (
+                        <SectionToggle
+                          chosen={!!my.bySection(strm, s.classNbr)}
+                          busy={busySection === s.classNbr}
+                          label={sectionName(s, showCodes)}
+                          section={s}
+                          strm={strm}
+                          onClick={() => toggleSection(s.classNbr || 0)}
+                        />
+                      )}
                     </div>
                     {(s.meetings || []).length ? (
                       (s.meetings || []).map((m, i) => (
@@ -474,6 +505,11 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
                   </li>
                 ))}
               </ul>
+              {sectionError && (
+                <p className="cp-sec-note" role="alert">
+                  {sectionError}
+                </p>
+              )}
             </div>
           )}
 

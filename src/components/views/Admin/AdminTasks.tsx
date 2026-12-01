@@ -21,6 +21,7 @@ const TASK_NEW_TAG = "NEW_USER_TAG";
 const TASK_USER_PHOTO = "USER_PHOTO_REVIEW";
 const TASK_BOARD_THREAD = "BOARD_THREAD_REVIEW";
 const TASK_BOARD_POST = "BOARD_POST_REVIEW";
+const TASK_EXEMPTION = "FACTRAK_DEFICIT_EXEMPTION";
 const RESOLUTION_APPROVED = "APPROVED";
 const RESOLUTION_REJECTED = "REJECTED";
 
@@ -123,6 +124,22 @@ const UserPhotoPreview = ({ unixID }: { unixID: string }) => {
   return <img className="admin-task-photo" src={src} alt={unixID} />;
 };
 
+const exemptionContext = (task: AdminModeratorTaskResponse) => {
+  const ctx = task.context as
+    | {
+        exemption?: {
+          user?: { name?: string; unixID?: string };
+          userID?: number;
+          semesterSeason?: string;
+          semesterYear?: number;
+          reason?: string;
+          status?: string;
+        };
+      }
+    | undefined;
+  return ctx?.exemption ?? null;
+};
+
 const AdminTasks = () => {
   const wso = useAppSelector(getWSO);
   const navigateTo = useNavigate();
@@ -177,6 +194,14 @@ const AdminTasks = () => {
         tasks.filter((t) =>
           [TASK_BOARD_THREAD, TASK_BOARD_POST].includes(String(t.taskType))
         )
+      ),
+    [tasks]
+  );
+
+  const exemptionGroups = useMemo(
+    () =>
+      groupByReference(
+        tasks.filter((t) => String(t.taskType) === TASK_EXEMPTION)
       ),
     [tasks]
   );
@@ -434,6 +459,59 @@ const AdminTasks = () => {
     );
   };
 
+  const renderExemptionGroup = (group: TaskGroup) => {
+    const exemption = exemptionContext(group.sample);
+    const busy = busyKey === group.taskReference;
+    const requester =
+      exemption?.user?.name ||
+      exemption?.user?.unixID ||
+      group.sample.requestingUser?.name ||
+      group.sample.requestingUser?.unixID;
+
+    return (
+      <div className="comment" key={group.taskReference}>
+        <div>
+          <span>
+            Factrak deficit exemption
+            {exemption?.semesterSeason && (
+              <>
+                {" "}
+                for{" "}
+                <strong>
+                  {exemption.semesterSeason} {exemption.semesterYear}
+                </strong>
+              </>
+            )}
+          </span>
+          {requester && (
+            <p className="admin-task-meta">Requested by {requester}</p>
+          )}
+          <p>{exemption?.reason || "No reason loaded."}</p>
+          {exemption?.status && (
+            <p className="admin-task-meta">Status: {exemption.status}</p>
+          )}
+          <button
+            className="inline-button"
+            type="button"
+            disabled={busy}
+            onClick={() => resolveGroup(group, RESOLUTION_REJECTED)}
+          >
+            Reject
+          </button>
+          &ensp;
+          <button
+            className="inline-button"
+            type="button"
+            disabled={busy}
+            onClick={() => resolveGroup(group, RESOLUTION_APPROVED)}
+          >
+            Approve
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="admin-tasks">
       {loading ? (
@@ -485,6 +563,20 @@ const AdminTasks = () => {
               <p className="admin-tasks__empty">No open bulletin flags.</p>
             ) : (
               boardGroups.map(renderBoardGroup)
+            )}
+          </AdminTaskSection>
+
+          <AdminTaskSection
+            title="Factrak deficit exemptions"
+            count={exemptionGroups.length}
+            startsOpen={exemptionGroups.length > 0}
+          >
+            {exemptionGroups.length === 0 ? (
+              <p className="admin-tasks__empty">
+                No open Factrak deficit exemptions.
+              </p>
+            ) : (
+              exemptionGroups.map(renderExemptionGroup)
             )}
           </AdminTaskSection>
         </>

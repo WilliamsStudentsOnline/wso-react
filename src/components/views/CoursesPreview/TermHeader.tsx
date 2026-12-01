@@ -9,6 +9,7 @@ type TermHeaderProps = {
   strm: number | null;
   onChange: (strm: number) => void;
   compact?: boolean;
+  inline?: boolean;
   allOption?: boolean;
 };
 
@@ -17,6 +18,7 @@ const TermHeader = ({
   strm,
   onChange,
   compact = false,
+  inline = false,
   allOption = false,
 }: TermHeaderProps) => {
   const isAll = allOption && strm === ALL_TERMS;
@@ -35,7 +37,16 @@ const TermHeader = ({
   };
 
   return (
-    <div className={compact ? "cp-term cp-term--compact" : "cp-term"}>
+    <div
+      className={
+        // eslint-disable-next-line no-nested-ternary
+        inline
+          ? "cp-term cp-term--inline"
+          : compact
+            ? "cp-term cp-term--compact"
+            : "cp-term"
+      }
+    >
       <button
         type="button"
         className="cp-term-step"

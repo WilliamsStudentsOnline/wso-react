@@ -6,11 +6,20 @@ import {
   CoursesTermCourseResponse,
   ModelsFactrakSurveyAvgRatings,
 } from "wso-api-client/lib/services/types";
+import { MyCourse, termOf } from "./MyCourses";
 
 type HasListings = { listings?: Array<{ code?: string }> };
 
 export const hasMultipleCodes = (sections: Array<{ code?: string }> = []) =>
   new Set(sections.map((s) => s.code).filter(Boolean)).size > 1;
+
+export const sectionName = (
+  s: { component?: string; section?: string; code?: string },
+  withCode = false
+) => {
+  const name = `${s.component || ""} ${s.section || ""}`.trim();
+  return withCode && s.code ? `${name} (${s.code})` : name;
+};
 
 let currentStrm: number | undefined;
 
@@ -20,6 +29,14 @@ export const setCurrentStrm = (strm?: number) => {
 
 const isPastTerm = (strm?: number) =>
   !!strm && !!currentStrm && strm < currentStrm;
+
+const SUMMER = [5, 6, 7];
+
+export const canReviewTerm = (strm?: number) =>
+  isPastTerm(strm) ||
+  (!!strm &&
+    strm === currentStrm &&
+    !(strm % 10 === 1 && SUMMER.includes(new Date().getMonth())));
 
 export const codes = (c: HasListings) =>
   (c.listings || []).map((l) => l.code || "").filter(Boolean);
@@ -77,7 +94,7 @@ export const meetingSummary = (sections: CoursesSectionResponse[] = []) => {
     .join(", ");
 };
 
-const normalizeDays = (days?: string) => {
+export const normalizeDays = (days?: string) => {
   if (!days || days === "TBA") return "";
   if (days === "M-F") return "MTWRF";
   return days;
@@ -130,12 +147,12 @@ export const EXTRA_SUBJECT_NAMES: Record<string, string> = {
   CRSW: "Critical Languages: Swahili",
 };
 
-const componentName = (code: string) => COMPONENT_NAMES[code] || code;
+export const componentName = (code: string) => COMPONENT_NAMES[code] || code;
 
 export const componentLabel = (code: string) =>
   COMPONENT_NAMES[code] ? `${code} (${COMPONENT_NAMES[code]})` : code;
 
-const padTime = (time?: string) =>
+export const padTime = (time?: string) =>
   time && /^\d:/.test(time) ? `0${time}` : time || "";
 
 export type Filters = {
@@ -150,6 +167,7 @@ export type Filters = {
   end: string;
   days: string[];
   hideCancelled: boolean;
+  hideConflicts: boolean;
 };
 
 export const EMPTY_FILTERS: Filters = {
@@ -164,12 +182,54 @@ export const EMPTY_FILTERS: Filters = {
   end: "",
   days: [],
   hideCancelled: true,
+  hideConflicts: false,
 };
 
 export const advancedFilterCount = (f: Filters) =>
   [f.divisions, f.distributions, f.others, f.levels].filter(
     (group) => group.length > 0
   ).length;
+
+type Slot = { day: string; start: string; end: string };
+
+const slotsOf = (meetings: CoursesMeetingResponse[] = []) =>
+  meetings.reduce<Slot[]>((all, m) => {
+    const start = padTime(m.start);
+    const end = padTime(m.end);
+    if (!start || !end) return all;
+    normalizeDays(m.days)
+      .split("")
+      .forEach((day) => all.push({ day, start, end }));
+    return all;
+  }, []);
+
+const overlaps = (a: Slot[], b: Slot[]) =>
+  a.some((x) =>
+    b.some((y) => x.day === y.day && x.start < y.end && y.start < x.end)
+  );
+
+export const scheduledSlots = (
+  entries: MyCourse[],
+  strm: number | null
+): Slot[] =>
+  entries
+    .filter((e) => !e.hidden && strm !== null && termOf(e)?.strm === strm)
+    .reduce<Slot[]>(
+      (all, e) =>
+        (e.sections || []).reduce(
+          (acc, s) => acc.concat(slotsOf(s.meetings)),
+          all
+        ),
+      []
+    );
+
+const conflictsWithSchedule = (c: CoursesTermCourseResponse, slots: Slot[]) => {
+  const offered = (c.sections || []).filter((s) => s.status !== "cancelled");
+  return (
+    offered.length > 0 &&
+    offered.every((s) => overlaps(slotsOf(s.meetings), slots))
+  );
+};
 
 type FilterableCourse = CoursesTermCourseResponse;
 
@@ -184,11 +244,23 @@ const haystack = (c: FilterableCourse) =>
     .join(" ")
     .toLowerCase();
 
-export const matchesFilters = (c: FilterableCourse, f: Filters) => {
+export const matchesFilters = (
+  c: FilterableCourse,
+  f: Filters,
+  schedule?: { slots: Slot[]; crseIDs: Set<string> }
+) => {
   const sections = c.sections || [];
   const liveSections = sections.filter((s) => s.status !== "cancelled");
 
   if (f.hideCancelled && c.status === "cancelled") return false;
+  if (
+    f.hideConflicts &&
+    schedule &&
+    schedule.slots.length &&
+    !(c.crseID && schedule.crseIDs.has(c.crseID)) &&
+    conflictsWithSchedule(c, schedule.slots)
+  )
+    return false;
   if (f.subject && !(c.listings || []).some((l) => l.subject === f.subject))
     return false;
   if (f.component && !sections.some((s) => s.component === f.component))
@@ -358,6 +430,19 @@ export const liveSections = (sections: CoursesSectionResponse[] = []) => {
   return live.length ? live : sections;
 };
 
+export const mainSections = (sections: CoursesSectionResponse[] = []) => {
+  const main = sections.filter((s) => s.component !== "LAB");
+  return main.length ? main : sections;
+};
+
+export const pickableSections = (
+  sections: CoursesSectionResponse[] = [],
+  main = false
+) => {
+  const list = liveSections(sections).filter((s) => s.classNbr);
+  return main ? mainSections(list) : list;
+};
+
 const limitText = (sections: CoursesSectionResponse[]) => {
   const byComponent: Array<[string, number[]]> = [];
   sections.forEach((s) => {
@@ -384,6 +469,12 @@ export const meetingText = (m: CoursesMeetingResponse) =>
   !m.days || m.days === "TBA" || !m.start
     ? "TBA"
     : `${m.days} ${to12h(m.start)}–${to12h(m.end)}`;
+
+export const meetingsText = (meetings: CoursesMeetingResponse[] = []) =>
+  meetings
+    .filter((m) => m.days && m.days !== "TBA" && m.start)
+    .map(meetingText)
+    .join(", ");
 
 export const consentLabel = (consent?: string) =>
   (consent && CONSENT_LABELS[consent]) || consent || "";
@@ -487,6 +578,29 @@ export const scrollPageTo = (top: number) => {
   pageScroller().scrollTop = top;
 };
 
+export const withDetails = (
+  name: string,
+  details: Array<string | undefined>
+) => {
+  const rest = details.filter(Boolean).join(", ");
+  return rest ? `${name} (${rest})` : name;
+};
+
+export const sectionLabel = (
+  s: {
+    component?: string;
+    section?: string;
+    code?: string;
+    instructors?: Array<{ name?: string }>;
+    meetings?: CoursesMeetingResponse[];
+  },
+  withCode: boolean
+) =>
+  withDetails(sectionName(s, withCode), [
+    meetingsText(s.meetings),
+    (s.instructors || []).map((i) => i.name).join(", "),
+  ]);
+
 export const loadSession = (key: string): string | null => {
   try {
     return sessionStorage.getItem(key);
@@ -531,7 +645,7 @@ export const savedStrm = (
   return saved && terms.some((t) => t.strm === saved) ? saved : null;
 };
 
-const strmLabel = (strm?: number) => {
+export const strmLabel = (strm?: number) => {
   if (!strm) return "";
   const yy = Math.floor(strm / 10) % 100;
   const term = strm % 10;

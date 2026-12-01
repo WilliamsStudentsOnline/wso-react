@@ -152,6 +152,22 @@ export const ProfessorPageSkeleton = () => (
   </div>
 );
 
+export const MineSkeleton = () => (
+  <div
+    className="cp-skeleton"
+    aria-busy="true"
+    aria-label="Loading your courses"
+  >
+    <div className="cp-mine-skel-head">
+      <Line width="12rem" height="1.6rem" />
+    </div>
+    <div className="cp-mine-skel-grid">
+      <Line width="100%" height="100%" />
+    </div>
+    <RowSkeletons count={4} />
+  </div>
+);
+
 export const InlineSkeleton = ({ width = "10rem" }: { width?: string }) => (
   <span
     className="skeleton cp-inline-skel"

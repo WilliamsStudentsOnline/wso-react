@@ -10,7 +10,9 @@ import { ProfilePhoto } from "../../ui";
 import {
   CoursesProfessorCourseResponse,
   CoursesAreaResponse,
+  CoursesCourseStatsResponse,
   CoursesProfessorResponse,
+  CoursesProfessorStatsResponse,
   CoursesTermResponse,
   ModelsFactrakSurveyAvgRatings,
 } from "wso-api-client/lib/services/types";
@@ -27,6 +29,8 @@ import {
 } from "./courseUtils";
 import { BackButton } from "./CourseParts";
 import ProfessorReviews from "./ProfessorReviews";
+import ProfessorReviewStart from "./ProfessorReviewStart";
+import RatingStrips, { stripQuestions } from "./RatingStrips";
 import { useScrollMemory } from "./PageMemory";
 import { isForbidden } from "./apiErrors";
 import { useLiveEffect, useStickyHeight } from "./hooks";
@@ -91,9 +95,32 @@ const ProfessorPage = ({
   >("loading");
   const [ratingsBusy, setRatingsBusy] = useState(false);
   const ratingsFor = useRef(profID);
+  const [stats, setStats] = useState<CoursesProfessorStatsResponse>();
+  const [classStats, setClassStats] = useState<{
+    crseID: string;
+    stats?: CoursesCourseStatsResponse;
+    soleProfessor?: boolean;
+  }>();
+  const shownStats = useRef<CoursesProfessorStatsResponse | undefined>(
+    undefined
+  );
+  const [statsSettled, setStatsSettled] = useState(false);
   const [reviewsReady, setReviewsReady] = useState(false);
   const [ready, setReady] = useState(false);
   const { pageRef, stickyRef } = useStickyHeight(ready);
+
+  useLiveEffect(
+    (live) => {
+      setStats(undefined);
+      setStatsSettled(false);
+      wso.coursesService
+        .getCourseProfessorStats(profID)
+        .then((res) => live() && setStats(res.data))
+        .catch(() => undefined)
+        .then(() => live() && setStatsSettled(true));
+    },
+    [wso, profID]
+  );
 
   useLiveEffect(
     (live) => {
@@ -160,12 +187,43 @@ const ProfessorPage = ({
     [wso, profID, crseID]
   );
 
+  useLiveEffect(
+    (live) => {
+      if (!crseID) return;
+      Promise.all([
+        wso.coursesService.getCatalogCourseStats(crseID, {
+          professorID: profID,
+        }),
+        wso.coursesService.getCatalogCourse(crseID),
+      ])
+        .then(([statsRes, courseRes]) => {
+          if (!live()) return;
+          const course = courseRes.data;
+          const ids = new Set<number>();
+          ((course && course.history) || []).forEach((h) =>
+            (h.instructors || []).forEach((i) => i.userID && ids.add(i.userID))
+          );
+          ((course && course.professors) || []).forEach(
+            (i) => i.userID && ids.add(i.userID)
+          );
+          ids.delete(profID);
+          setClassStats({
+            crseID,
+            stats: statsRes.data,
+            soleProfessor: ids.size === 0,
+          });
+        })
+        .catch(() => live() && setClassStats({ crseID }));
+    },
+    [wso, profID, crseID]
+  );
+
   const reviewsLoaded = useCallback(() => setReviewsReady(true), []);
   useEffect(() => {
-    if (prof && ratingsState !== "loading" && reviewsReady) {
+    if (prof && ratingsState !== "loading" && statsSettled && reviewsReady) {
       setReady(true);
     }
-  }, [prof, ratingsState, reviewsReady]);
+  }, [prof, ratingsState, statsSettled, reviewsReady]);
 
   const current = terms.find((t) => t.current);
   const currentStrm = current && current.strm;
@@ -207,6 +265,17 @@ const ProfessorPage = ({
     );
   }
 
+  const classPending =
+    !!crseID && (!classStats || classStats.crseID !== crseID);
+  let stripStats: CoursesProfessorStatsResponse | undefined = stats;
+  if (crseID) {
+    if (classPending || !classStats) stripStats = shownStats.current;
+    else stripStats = classStats.soleProfessor ? undefined : classStats.stats;
+  }
+  if (!classPending) shownStats.current = stripStats;
+  const showStrips =
+    ratingsState === "ok" && stripQuestions(stripStats).length > 0;
+  const statsDept = ((stats && stats.department) || "").trim();
   const flag = prof ? professorFlag(prof) : "";
   const deptName = ((prof && prof.department) || "").trim();
   const deptArea = areas.find(
@@ -262,12 +331,7 @@ const ProfessorPage = ({
                   </p>
                 )}
                 <div className="cp-prof-actions">
-                  <Link
-                    className="cp-open-page"
-                    to={`/factrak/surveys/new/${profID}`}
-                  >
-                    Review this professor
-                  </Link>
+                  <ProfessorReviewStart profID={profID} courses={courses} />
                   {prof.atWilliams !== false && (
                     <Link
                       className="cp-prof-fb"
@@ -305,6 +369,7 @@ const ProfessorPage = ({
                 )}
               </div>
               {ratingsState === "ok" &&
+                !showStrips &&
                 (hasRatings(ratings) ? (
                   <div
                     className={
@@ -330,6 +395,23 @@ const ProfessorPage = ({
               )}
               {ratingsState === "error" && (
                 <p className="cp-placeholder">Couldn&apos;t load ratings.</p>
+              )}
+              {showStrips && (
+                <div
+                  className={
+                    ratingsBusy || classPending ? "cp-stale" : undefined
+                  }
+                >
+                  <RatingStrips
+                    stats={stripStats}
+                    name={(prof && prof.name) || ""}
+                    peers={
+                      crseID
+                        ? `other professors teaching ${pickedLabel || "this course"}`
+                        : `other ${statsDept ? `${statsDept} ` : ""}professors`
+                    }
+                  />
+                </div>
               )}
             </div>
 

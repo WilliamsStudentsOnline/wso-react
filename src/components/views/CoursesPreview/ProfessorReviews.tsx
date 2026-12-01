@@ -12,6 +12,7 @@ import {
   reviewTerm,
 } from "./courseUtils";
 import { useFactrakAccess } from "./reviewUtils";
+import MyReviewSection, { useMyReviews } from "./MyReviewSection";
 import ReviewCard, { AgreeButtons, FlagButton } from "./ReviewCard";
 import {
   BlurredReviews,
@@ -95,6 +96,11 @@ const ProfessorReviews = ({
     [wso, profID, crseID]
   );
   const feed = usePagedReviews(fetchPage, profID, fullAccess);
+  const myReviews = useMyReviews();
+  const mine = myReviews.filter(
+    (r) => r.professorID === profID && (!crseID || r.crseID === crseID)
+  );
+  const mineIDs = new Set(mine.map((r) => r.id || 0));
 
   const settled = !fullAccess || (feed.fetched && !feed.loading);
   useEffect(() => {
@@ -115,25 +121,29 @@ const ProfessorReviews = ({
           crseID ? "this course's code" : "courses"
         } we couldn't match to their teaching`}
         renderReview={(r) => <ProfessorReview key={r.id} review={r} />}
+        hide={mineIDs}
       />
     );
   };
 
   return (
-    <div className="cp-cat-section cp-reviews">
-      <div className="cp-reviews-head">
-        <h4>Factrak reviews{classLabel ? ` for ${classLabel}` : ""}</h4>
-        {crseID && (
-          <button type="button" className="cp-link" onClick={onClearClass}>
-            Show all courses
-          </button>
-        )}
+    <>
+      <MyReviewSection reviews={mine} titleOf="course" />
+      <div className="cp-cat-section cp-reviews">
+        <div className="cp-reviews-head">
+          <h4>Factrak reviews{classLabel ? ` for ${classLabel}` : ""}</h4>
+          {crseID && (
+            <button type="button" className="cp-link" onClick={onClearClass}>
+              Show all courses
+            </button>
+          )}
+        </div>
+        <div className="cp-deficit">
+          <FactrakDeficitMessage currUser={currUser} />
+        </div>
+        {body()}
       </div>
-      <div className="cp-deficit">
-        <FactrakDeficitMessage currUser={currUser} />
-      </div>
-      {body()}
-    </div>
+    </>
   );
 };
 

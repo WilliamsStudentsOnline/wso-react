@@ -110,13 +110,18 @@ export const ReviewFeed = ({
   empty,
   mismatch,
   renderReview,
+  hide,
 }: {
   feed: Feed;
   empty: string;
   mismatch: ReactNode;
   renderReview: (r: ModelsFactrakSurvey) => ReactNode;
+  hide?: Set<number>;
 }) => {
-  const { reviews, loading, done, olderOpen, setOlderOpen, refreshing } = feed;
+  const { loading, done, olderOpen, setOlderOpen, refreshing } = feed;
+  const reviews = hide
+    ? feed.reviews.filter((r) => !hide.has(r.id || 0))
+    : feed.reviews;
   const confirmed = reviews.filter(
     (r) => r.courseLinkVerificationSource !== "mismatch"
   );

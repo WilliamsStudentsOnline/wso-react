@@ -2,6 +2,7 @@ import React, { ReactNode } from "react";
 import { Link } from "react-router";
 import {
   CoursesListingResponse,
+  CoursesSectionResponse,
   CoursesTermCourseResponse,
 } from "wso-api-client/lib/services/types";
 import {
@@ -13,6 +14,7 @@ import {
 } from "./courseUtils";
 import { Collapse } from "./Collapse";
 import { DreqBadges, InstructorList } from "./CourseParts";
+import useCourseActions from "./CourseActions";
 import { RowProps } from "./RowDetail";
 
 const RowTitle = ({
@@ -49,6 +51,10 @@ type RowShellProps = {
   title?: string;
   strm?: number;
   professorID?: number;
+  mine?: {
+    strm?: number;
+    sections?: CoursesSectionResponse[];
+  };
   tags?: ReactNode;
   meta?: ReactNode;
   metaTitle?: string;
@@ -62,6 +68,7 @@ export const RowShell = ({
   title,
   strm,
   professorID,
+  mine,
   tags,
   meta,
   metaTitle,
@@ -71,6 +78,12 @@ export const RowShell = ({
   const codeList = codes({ listings });
   const codeText = codeList.join(" / ");
   const detailID = `${idPrefix}-${crseID}`;
+  const actions = useCourseActions({
+    crseID,
+    title,
+    mine,
+    active: open,
+  });
   return (
     <li
       ref={open ? rowRef : undefined}
@@ -104,7 +117,9 @@ export const RowShell = ({
             {meta}
           </span>
         )}
+        {open && <span className="cp-row-actions">{actions.buttons}</span>}
       </div>
+      {actions.panel}
       <Collapse open={open && ready}>
         <div className="cp-expand" id={detailID}>
           {children}
@@ -164,6 +179,7 @@ const CourseRow = ({ course: c, lead, rating, ...rest }: CourseRowProps) => {
           ? instructors[0].userID || undefined
           : undefined
       }
+      mine={{ strm: c.strm, sections: c.sections }}
       meta={meta}
       metaTitle={metaTitle}
       tags={
