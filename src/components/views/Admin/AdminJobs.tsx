@@ -11,6 +11,15 @@ import { getWSO } from "../../../lib/authSlice";
 import { Button, Select } from "../../ui";
 import "./AdminJobs.css";
 
+const RUNS_POLL_MS = 5000;
+const runArgsJSON = (run: ModelsJobRun) => {
+  try {
+    return JSON.stringify(JSON.parse(run.args || "{}"), null, 2);
+  } catch {
+    return run.args || "";
+  }
+};
+
 const ALL_RUNS = "__all__";
 
 const isBackfillJob = (job: AdminJobInfo) =>
@@ -84,6 +93,8 @@ const AdminJobs = () => {
   const [runFormError, setRunFormError] = useState<string | null>(null);
   const [lockDraft, setLockDraft] = useState<AdminJobInfo | null>(null);
   const [copiedLogId, setCopiedLogId] = useState<number | null>(null);
+  const [paramsRun, setParamsRun] = useState<ModelsJobRun | null>(null);
+  const [paramsCopied, setParamsCopied] = useState(false);
   const [backfillsOpen, setBackfillsOpen] = useState(false);
   const softRunsOnSelectRef = useRef(false);
 
@@ -144,6 +155,17 @@ const AdminJobs = () => {
     softRunsOnSelectRef.current = false;
     void loadRunsRef.current(selected, soft ? { soft: true } : undefined);
   }, [selected]);
+
+  const hasLiveRun = runs.some(
+    (r) => r.status === "pending" || r.status === "running"
+  );
+  useEffect(() => {
+    if (!selected || !hasLiveRun) return undefined;
+    const id = window.setInterval(() => {
+      void loadRunsRef.current(selected, { soft: true });
+    }, RUNS_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [selected, hasLiveRun]);
 
   useEffect(() => {
     if (selected && selected !== ALL_RUNS && selected.startsWith("backfill_")) {
@@ -283,6 +305,20 @@ const AdminJobs = () => {
       window.setTimeout(() => {
         setCopiedLogId((cur) => (cur === id ? null : cur));
       }, 1500);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+
+  const openParams = (run: ModelsJobRun) => {
+    setParamsRun(run);
+    setParamsCopied(false);
+  };
+
+  const copyParams = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setParamsCopied(true);
     } catch {
       /* clipboard unavailable */
     }
@@ -578,15 +614,17 @@ const AdminJobs = () => {
                                 {copiedLogId === id ? "check" : "content_copy"}
                               </span>
                             </button>
-                            <span
+                            <button
+                              type="button"
                               className={`admin-jobs__status-icon admin-jobs__status-icon--${status}`}
-                              title={status}
-                              aria-label={status}
+                              title={`${status} · show params`}
+                              aria-label={`${status}, show params`}
+                              onClick={() => openParams(run)}
                             >
                               <span className="material-icons" aria-hidden>
                                 {statusIcon}
                               </span>
-                            </span>
+                            </button>
                             {cancellable && (
                               <button
                                 type="button"
@@ -663,6 +701,54 @@ const AdminJobs = () => {
               </Button>
               <Button type="button" onClick={confirmLock}>
                 {lockDraft.disabled ? "Enable" : "Disable"}
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {paramsRun && (
+        <>
+          <button
+            type="button"
+            className="admin-jobs__backdrop"
+            aria-label="Close params dialog"
+            onMouseDown={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setParamsRun(null);
+            }}
+          />
+          <div
+            className="admin-jobs__dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-jobs-params-title"
+          >
+            <div className="admin-jobs__dialog-header">
+              <h3 id="admin-jobs-params-title">
+                Run #{paramsRun.id} <code>{paramsRun.jobName}</code>
+              </h3>
+              <button
+                type="button"
+                className="admin-jobs__dialog-close"
+                onClick={() => setParamsRun(null)}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+            <pre className="admin-jobs__log">{runArgsJSON(paramsRun)}</pre>
+            <div className="admin-jobs__dialog-actions">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => copyParams(runArgsJSON(paramsRun))}
+              >
+                {paramsCopied ? "Copied" : "Copy"}
+              </Button>
+              <Button type="button" onClick={() => setParamsRun(null)}>
+                Close
               </Button>
             </div>
           </div>

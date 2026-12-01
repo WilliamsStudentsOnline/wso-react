@@ -505,6 +505,15 @@ button.admin-jobs__section-toggle:hover .admin-jobs__section-label {
   height: 1.75rem;
 }
 
+button.admin-jobs__status-icon {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .admin-jobs__status-icon .material-icons {
   font-size: 1.15rem;
   line-height: 1;
