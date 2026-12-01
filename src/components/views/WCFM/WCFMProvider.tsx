@@ -27,6 +27,7 @@ interface WCFMContextValue {
   play: () => void;
   stop: () => void;
   toggle: () => void;
+  setWatching: (watching: boolean) => void;
 }
 
 const WCFMContext = createContext<WCFMContextValue | null>(null);
@@ -41,6 +42,8 @@ export const WCFMProvider = ({ children }: { children: ReactNode }) => {
   const wso = useAppSelector(getWSO);
   const [now, setNow] = useState<WcfmNow | null>(null);
   const [status, setStatus] = useState<PlayerStatus>("idle");
+  // panel open, keep the track fresh
+  const [watching, setWatching] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const streamURL = now?.streamURL || FALLBACK_STREAM;
@@ -133,6 +136,7 @@ export const WCFMProvider = ({ children }: { children: ReactNode }) => {
   }, [status, play, stop]);
 
   const playing = status === "playing" || status === "loading";
+  const active = playing || watching;
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -148,7 +152,7 @@ export const WCFMProvider = ({ children }: { children: ReactNode }) => {
       } catch {
         // keep the last response
       }
-      if (!playing) wait = Math.max(wait, IDLE_POLL_SECONDS);
+      if (!active) wait = Math.max(wait, IDLE_POLL_SECONDS);
       if (!cancelled && document.visibilityState === "visible") {
         timer = setTimeout(poll, wait * 1000);
       }
@@ -166,7 +170,7 @@ export const WCFMProvider = ({ children }: { children: ReactNode }) => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [wso, playing]);
+  }, [wso, active]);
 
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
@@ -189,6 +193,7 @@ export const WCFMProvider = ({ children }: { children: ReactNode }) => {
       play,
       stop,
       toggle,
+      setWatching,
     }),
     [now, status, play, stop, toggle]
   );

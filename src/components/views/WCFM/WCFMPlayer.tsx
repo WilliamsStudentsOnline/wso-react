@@ -1,16 +1,25 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useWCFM } from "./WCFMProvider";
 import "./WCFMPlayer.css";
 
 const WCFM_SITE = "https://wcfm.nekoweb.org/";
+// spinitron end times are estimates
+const TRACK_GRACE_MS = 2 * 60 * 1000;
 
 const WCFMPlayer = () => {
-  const { now, status, toggle } = useWCFM();
+  const { now, status, toggle, setWatching } = useWCFM();
   const playing = status === "playing" || status === "loading";
   const track = now?.track;
+  const trackCurrent =
+    !!track?.end && Date.parse(track.end) > Date.now() - TRACK_GRACE_MS;
+
+  useEffect(() => {
+    setWatching(true);
+    return () => setWatching(false);
+  }, [setWatching]);
 
   let detail: React.ReactNode = now?.onAir ? now.onAir.title : "Off air";
-  if (playing && track) {
+  if (track?.song && (playing || trackCurrent)) {
     detail = track.artist ? `${track.song} by ${track.artist}` : track.song;
   }
   if (status === "loading") {
