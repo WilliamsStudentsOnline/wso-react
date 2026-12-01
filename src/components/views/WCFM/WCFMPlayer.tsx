@@ -9,7 +9,7 @@ const WCFMPlayer = () => {
   const playing = status === "playing" || status === "loading";
   const track = now?.track;
 
-  let detail: React.ReactNode = now?.onAir ? now.onAir.title : "Auto-DJ";
+  let detail: React.ReactNode = now?.onAir ? now.onAir.title : "Off air";
   if (playing && track) {
     detail = track.artist ? `${track.song} by ${track.artist}` : track.song;
   }
@@ -42,6 +42,14 @@ const WCFMPlayer = () => {
       <div className="wcfm-player-text" aria-live="polite">
         <span className="wcfm-player-title">
           WCFM 91.9
+          {now?.live && (
+            <span
+              className="wcfm-player-live"
+              title="Live"
+              role="img"
+              aria-label="Live"
+            />
+          )}
           <a
             className="wcfm-player-site"
             href={WCFM_SITE}

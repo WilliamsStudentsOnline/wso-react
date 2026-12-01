@@ -1,5 +1,5 @@
 // React Imports
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 
 // Redux imports
 import {
@@ -38,9 +38,9 @@ const Nav = () => {
   const { preference, cyclePreference } = useTheme();
 
   const [menuVisible, updateMenuVisibility] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<"more" | "user" | null>(
-    null
-  );
+  const [openDropdown, setOpenDropdown] = useState<
+    "more" | "user" | "wcfm" | null
+  >(null);
   const [userPhoto, updateUserPhoto] = useState<string | null | undefined>(
     undefined
   );
@@ -93,7 +93,12 @@ const Nav = () => {
     dispatch(removeCredentials());
   };
 
-  const toggleDropdown = (id: "more" | "user") => {
+  const closeWCFM = useCallback(
+    () => setOpenDropdown((prev) => (prev === "wcfm" ? null : prev)),
+    []
+  );
+
+  const toggleDropdown = (id: "more" | "user" | "wcfm") => {
     setOpenDropdown((prev) => (prev === id ? null : id));
   };
 
@@ -228,7 +233,9 @@ const Nav = () => {
             </li>
             <li
               className={`dropdown${openDropdown === "more" ? " open" : ""}`}
-              onMouseLeave={() => setOpenDropdown(null)}
+              onMouseLeave={() =>
+                setOpenDropdown((prev) => (prev === "more" ? null : prev))
+              }
             >
               <a
                 href="#"
@@ -273,9 +280,15 @@ const Nav = () => {
               ]
                 .filter(Boolean)
                 .join(" ")}
-              onMouseLeave={() => setOpenDropdown(null)}
+              onMouseLeave={() =>
+                setOpenDropdown((prev) => (prev === "user" ? null : prev))
+              }
             >
-              <WCFMNav />
+              <WCFMNav
+                open={openDropdown === "wcfm"}
+                onToggle={() => toggleDropdown("wcfm")}
+                onClose={closeWCFM}
+              />
               <button
                 type="button"
                 className="nav-icon-button"
