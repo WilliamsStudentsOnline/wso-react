@@ -16,16 +16,26 @@
 .board-header > a.board-new-post:visited {
   position: absolute;
   right: 8.53%;
-  top: 5.35rem;
+  top: 5.3rem;
   width: auto;
-  padding: 0.4rem 1.1rem;
+  box-sizing: border-box;
+  padding: 6px 20px;
+  border: 1px solid var(--brand-bar-hover);
   border-radius: 2px;
   background: var(--brand-bar);
   color: var(--text-on-brand);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-decoration: none;
 }
 
-.board-header > a.board-new-post:hover {
-  background: var(--brand-bar-hover);
+.board-header > a.board-new-post:hover,
+.board-header > a.board-new-post:active {
+  background: var(--brand-bar-active);
+  border-color: var(--brand-bar-active);
 }
 
 @media screen and (max-width: 67.9375em) {
@@ -37,7 +47,7 @@
 @media screen and (max-width: 48.125em) {
   .board-header > a.board-new-post,
   .board-header > a.board-new-post:visited {
-    top: 4.75rem;
+    top: 4.7rem;
     right: 1rem;
   }
 }
