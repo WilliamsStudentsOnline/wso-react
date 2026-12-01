@@ -5,12 +5,18 @@ import {
 } from "wso-api-client/lib/services/types";
 import { useAppSelector } from "../../../lib/store";
 import { getWSO } from "../../../lib/authSlice";
-import { canReviewTerm, codes, pickableSections } from "./courseUtils";
+import {
+  canReviewTerm,
+  codes,
+  pickableSections,
+  mainSections,
+} from "./courseUtils";
 import { termOf, useMyCourses } from "./MyCourses";
 import Dialog from "./Dialog";
 import ReviewForm from "./ReviewForm";
 import { useFactrakAccess } from "./reviewUtils";
 import { useLiveEffect } from "./hooks";
+import { useMyReviews } from "./MyReviewSection";
 
 type Props = {
   profID: number;
@@ -42,13 +48,22 @@ const ProfessorReviewStart = ({ profID, courses }: Props) => {
     });
     return set;
   }, [my.entries, profID]);
+  const myReviews = useMyReviews();
+  const reviewed = new Set(
+    myReviews.filter((r) => r.professorID === profID).map((r) => r.crseID)
+  );
   const options = courses
     .filter((c) => c.crseID && started(c).length > 0)
     .map((c) => ({
       course: c,
       inMine: started(c).some((t) => mine.has(`${c.crseID}:${t.strm}`)),
+      done: reviewed.has(c.crseID),
     }))
-    .sort((a, b) => Number(b.inMine) - Number(a.inMine));
+    .sort(
+      (a, b) =>
+        Number(a.done) - Number(b.done) || Number(b.inMine) - Number(a.inMine)
+    );
+  const available = options.filter((o) => !o.done);
   const course = options.find((o) => o.course.crseID === crseID);
   const termChoices = course
     ? started(course.course).sort((a, b) => (b.strm || 0) - (a.strm || 0))
@@ -70,8 +85,8 @@ const ProfessorReviewStart = ({ profID, courses }: Props) => {
   };
 
   useEffect(() => {
-    if (!open || crseID || options.length === 0) return;
-    pickCourse(options[0].course.crseID || "");
+    if (!open || crseID || available.length === 0) return;
+    pickCourse(available[0].course.crseID || "");
   });
 
   const [loadingSections, setLoadingSections] = useState(false);
@@ -87,7 +102,7 @@ const ProfessorReviewStart = ({ profID, courses }: Props) => {
           const taught = offered.filter((s) =>
             (s.instructors || []).some((i) => i.userID === profID)
           );
-          setSections(taught.length ? taught : offered);
+          setSections(mainSections(taught.length ? taught : offered));
         })
         .catch(() => live() && setSections([]))
         .then(() => live() && setLoadingSections(false));
@@ -100,7 +115,7 @@ const ProfessorReviewStart = ({ profID, courses }: Props) => {
     .filter(Boolean)
     .join(" ");
 
-  if (!factrak || options.length === 0) return null;
+  if (!factrak || available.length === 0) return null;
 
   return (
     <>
@@ -136,10 +151,14 @@ const ProfessorReviewStart = ({ profID, courses }: Props) => {
                 value={crseID}
                 onChange={(e) => pickCourse(e.target.value)}
               >
-                {options.map(({ course: c, inMine }) => (
-                  <option key={c.crseID} value={c.crseID}>
+                {options.map(({ course: c, inMine, done }) => (
+                  <option key={c.crseID} value={c.crseID} disabled={done}>
                     {[codes(c).join(" / "), c.title].filter(Boolean).join(" ")}
-                    {inMine ? " (in your courses)" : ""}
+                    {done
+                      ? " (already reviewed)"
+                      : inMine
+                        ? " (in your courses)"
+                        : ""}
                   </option>
                 ))}
               </select>

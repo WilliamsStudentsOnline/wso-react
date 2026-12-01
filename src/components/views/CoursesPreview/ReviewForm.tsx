@@ -8,9 +8,10 @@ import {
 } from "wso-api-client/lib/services/types";
 import { useAppSelector } from "../../../lib/store";
 import { getWSO } from "../../../lib/authSlice";
-import { hasMultipleCodes, sectionLabel } from "./courseUtils";
 import { useMyCourses } from "./MyCourses";
-import { COMMENT_MIN } from "./reviewUtils";
+import { SectionRows } from "./CourseParts";
+import Tooltip from "./Tooltip";
+import { COMMENT_MIN, ratingWord } from "./reviewUtils";
 import { apiErrorText } from "./apiErrors";
 
 type Rating = number | undefined;
@@ -46,6 +47,11 @@ const RATINGS: Array<[RatingKey, string]> = [
   ],
 ];
 const SCALE = [1, 2, 3, 4, 5, 6, 7];
+
+const scaleWord = (key: RatingKey, n: number) => {
+  const word = ratingWord(key, n);
+  return word.charAt(0).toUpperCase() + word.slice(1);
+};
 
 const scaleLabel = (n: number) => {
   if (n === 1) return "1, least";
@@ -90,11 +96,13 @@ const YesNoField = ({
 );
 
 const RatingField = ({
+  ratingKey,
   name,
   label,
   value,
   onChange,
 }: {
+  ratingKey: RatingKey;
   name: string;
   label: string;
   value: Rating;
@@ -106,16 +114,23 @@ const RatingField = ({
     </span>
     <span className="cp-rf-seg">
       {SCALE.map((n) => (
-        <label key={n} className={value === n ? "on" : undefined}>
-          <input
-            type="radio"
-            name={name}
-            checked={value === n}
-            aria-label={scaleLabel(n)}
-            onChange={() => onChange(n)}
-          />
-          <span aria-hidden="true">{n}</span>
-        </label>
+        <Tooltip
+          key={n}
+          text={scaleWord(ratingKey, n)}
+          focusable={false}
+          contents
+        >
+          <label className={value === n ? "on" : undefined}>
+            <input
+              type="radio"
+              name={name}
+              checked={value === n}
+              aria-label={scaleLabel(n)}
+              onChange={() => onChange(n)}
+            />
+            <span aria-hidden="true">{n}</span>
+          </label>
+        </Tooltip>
       ))}
     </span>
   </div>
@@ -234,25 +249,19 @@ const ReviewForm = ({
       <div className="cp-rf-cols">
         <div className="cp-rf-main">
           {!edit && sections.length > 1 && !classNbr && (
-            <label className="cp-rf-field">
+            <div className="cp-rf-field cp-rf-field--block">
               <span className="cp-rf-label">Section</span>
-              <select
-                value={picked || ""}
-                onChange={(ev) => {
-                  setPicked(Number(ev.target.value) || undefined);
+              <SectionRows
+                rows={sections}
+                strm={strm}
+                select
+                chosen={(s) => s.classNbr === picked}
+                onToggle={(s) => {
+                  setPicked(s.classNbr);
                   setProfessor(undefined);
                 }}
-              >
-                <option value="" disabled>
-                  Choose a section
-                </option>
-                {sections.map((s) => (
-                  <option key={s.classNbr} value={s.classNbr}>
-                    {sectionLabel(s, hasMultipleCodes(sections))}
-                  </option>
-                ))}
-              </select>
-            </label>
+              />
+            </div>
           )}
           {needsProfessor && (
             <label className="cp-rf-field">
@@ -286,16 +295,10 @@ const ReviewForm = ({
             value={another}
             onChange={setAnother}
           />
-          <div className="cp-rf-q" aria-hidden="true">
-            <span />
-            <span className="cp-rf-seg-ends">
-              <span>Least</span>
-              <span>Most</span>
-            </span>
-          </div>
           {RATINGS.map(([key, label]) => (
             <RatingField
               key={key}
+              ratingKey={key}
               name={`cp-rf-${key}`}
               label={label}
               value={ratings[key]}

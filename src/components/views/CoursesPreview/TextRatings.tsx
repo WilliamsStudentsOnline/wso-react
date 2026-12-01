@@ -1,6 +1,7 @@
 // React imports
 import React from "react";
 import { ModelsFactrakSurveyAvgRatings } from "wso-api-client/lib/services/types";
+import { ratingWord } from "./reviewUtils";
 
 const TextRatings = ({
   ratings,
@@ -13,21 +14,10 @@ const TextRatings = ({
   // Generates the crowdsourced opinion on the professor's courses' workload
   const courseWorkload = () => {
     if (!ratings.numCourseWorkload || !ratings.avgCourseWorkload) return null;
-
-    const WORKLOAD_DESCRIPTIONS = [
-      "",
-      "very easy",
-      "easy",
-      "somewhat easy",
-      "normal",
-      "somewhat hard",
-      "hard",
-      "very hard",
-    ];
     return (
       <li>
         The course workloads are&nbsp;
-        <u>{WORKLOAD_DESCRIPTIONS[Math.round(ratings.avgCourseWorkload)]}</u>
+        <u>{ratingWord("courseWorkload", ratings.avgCourseWorkload)}</u>
         &nbsp;when compared to other courses ({ratings.numCourseWorkload}
         &nbsp;surveys).
       </li>
@@ -38,21 +28,11 @@ const TextRatings = ({
   const courseStimulating = () => {
     if (!ratings.numCourseStimulating || !ratings.avgCourseStimulating)
       return null;
-    const STIMULATING_DESCR = [
-      "",
-      "very boring",
-      "boring",
-      "somewhat boring",
-      "normal",
-      "somewhat stimulating",
-      "stimulating",
-      "very stimulating",
-    ];
 
     return (
       <li>
         The courses taught are&nbsp;
-        <u>{STIMULATING_DESCR[Math.round(ratings.avgCourseStimulating)]}</u>
+        <u>{ratingWord("courseStimulating", ratings.avgCourseStimulating)}</u>
         &nbsp;when compared to other courses ({ratings.numCourseStimulating}
         &nbsp;surveys).
       </li>
@@ -62,21 +42,11 @@ const TextRatings = ({
   // Generates the crowdsourced opinion on how approachable the professor is.
   const profApproachability = () => {
     if (!ratings.avgApproachability) return null;
-    const APPROACH_DESCR = [
-      "",
-      "very unapproachable",
-      "unapproachable",
-      "somewhat unapproachable",
-      "somewhat approachable",
-      "moderately approachable",
-      "approachable",
-      "very approachable",
-    ];
 
     return (
       <li>
         The professor is&nbsp;
-        <u>{APPROACH_DESCR[Math.round(ratings.avgApproachability)]}</u>
+        <u>{ratingWord("approachability", ratings.avgApproachability)}</u>
         &nbsp;(
         {ratings.numApproachability}
         &nbsp;surveys).
@@ -87,20 +57,10 @@ const TextRatings = ({
   // Generates the crowdsourced opinion on how good the professor is at lecturing.
   const profLecture = () => {
     if (!ratings.numLeadLecture || !ratings.avgLeadLecture) return null;
-    const LECTURE_DESCR = [
-      "",
-      "very ineffective",
-      "ineffective",
-      "somewhat ineffective",
-      "somewhat effective",
-      "moderately effective",
-      "effective",
-      "very effective",
-    ];
     return (
       <li>
         The professor is&nbsp;
-        <u>{LECTURE_DESCR[Math.round(ratings.avgLeadLecture)]}</u>
+        <u>{ratingWord("leadLecture", ratings.avgLeadLecture)}</u>
         &nbsp;at lecturing ({ratings.numLeadLecture}
         &nbsp;surveys).
       </li>
@@ -111,20 +71,12 @@ const TextRatings = ({
   const profMentalHealth = () => {
     if (!ratings.numMentalHealthSupport || !ratings.avgMentalHealthSupport)
       return null;
-    const MHS_DESCR = [
-      "",
-      "very ineffective",
-      "ineffective",
-      "somewhat ineffective",
-      "somewhat effective",
-      "moderately effective",
-      "effective",
-      "very effective",
-    ];
     return (
       <li>
         The professor is&nbsp;
-        <u>{MHS_DESCR[Math.round(ratings.avgMentalHealthSupport)]}</u>
+        <u>
+          {ratingWord("mentalHealthSupport", ratings.avgMentalHealthSupport)}
+        </u>
         &nbsp;at supporting student mental health (
         {ratings.numMentalHealthSupport}
         &nbsp;surveys).
@@ -136,20 +88,10 @@ const TextRatings = ({
   const profHelpful = () => {
     if (!ratings.numOutsideHelpfulness || !ratings.avgOutsideHelpfulness)
       return null;
-    const HELP_DESCR = [
-      "",
-      "very unhelpful",
-      "unhelpful",
-      "somewhat unhelpful",
-      "somewhat helpful",
-      "moderately helpful",
-      "helpful",
-      "very helpful",
-    ];
     return (
       <li>
         The professor is&nbsp;
-        <u>{HELP_DESCR[Math.round(ratings.avgOutsideHelpfulness)]}</u>
+        <u>{ratingWord("outsideHelpfulness", ratings.avgOutsideHelpfulness)}</u>
         &nbsp;outside of class ({ratings.numOutsideHelpfulness}
         &nbsp;surveys).
       </li>

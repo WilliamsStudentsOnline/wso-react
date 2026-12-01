@@ -5,10 +5,10 @@ import {
 } from "wso-api-client/lib/services/types";
 import { useAppSelector } from "../../../lib/store";
 import { getWSO } from "../../../lib/authSlice";
-import { canReviewTerm } from "./courseUtils";
+import { canReviewTerm, strmLabel, mainSections } from "./courseUtils";
 import { apiErrorText } from "./apiErrors";
-import { Collapse } from "./Collapse";
 import { useMyCourses } from "./MyCourses";
+import Dialog from "./Dialog";
 import ReviewForm from "./ReviewForm";
 import Tooltip from "./Tooltip";
 import { NO_FACTRAK, NOT_STARTED, useFactrakAccess } from "./reviewUtils";
@@ -56,15 +56,16 @@ const useCourseActions = ({
   else if (!canReviewTerm(reviewStrm)) reviewHint = NOT_STARTED;
   const canReview = reviewHint === "Review this course";
   const canEdit = factrak && reviewed;
-  const openSections = ((mine && mine.sections) || []).filter(
-    (s) => s.status !== "cancelled" && s.classNbr
+  const openSections = mainSections(
+    ((mine && mine.sections) || []).filter(
+      (s) => s.status !== "cancelled" && s.classNbr
+    )
   );
-  const chosenNbrs = ((entry && entry.sections) || [])
-    .map((s) => s.classNbr)
-    .filter(Boolean);
+  const chosen = mainSections((entry && entry.sections) || []);
+  const chosenNbrs = chosen.map((s) => s.classNbr).filter(Boolean);
   const candidates = [
     ...openSections,
-    ...((entry && entry.sections) || []).filter(
+    ...chosen.filter(
       (s) => !openSections.some((l) => l.classNbr === s.classNbr)
     ),
   ];
@@ -183,40 +184,46 @@ const useCourseActions = ({
           {posted}
         </p>
       )}
-      <Collapse
-        open={
-          active &&
-          reviewing &&
-          (canEdit ? !!editing : canReview && !!reviewStrm)
-        }
-      >
-        <div className="cp-row-review">
-          {canEdit && editing && (
-            <ReviewForm
-              edit={editing}
-              title={editing.title || title}
-              onCancel={() => setReviewing(false)}
-              onDone={(message) => {
-                setReviewing(false);
-                setPosted(message);
-              }}
-            />
-          )}
-          {!canEdit && reviewStrm && (
-            <ReviewForm
-              strm={reviewStrm}
-              sections={reviewSections}
-              classNbr={reviewNbr}
-              title={title}
-              onCancel={() => setReviewing(false)}
-              onDone={(message) => {
-                setReviewing(false);
-                setPosted(message);
-              }}
-            />
-          )}
-        </div>
-      </Collapse>
+      {active &&
+        reviewing &&
+        (canEdit ? !!editing : canReview && !!reviewStrm) && (
+          <Dialog
+            title={`${canEdit ? "Edit review of" : "Review"} ${
+              (canEdit && editing && editing.title) || title
+            }`}
+            subtitle={
+              !canEdit && reviewStrm ? strmLabel(reviewStrm) : undefined
+            }
+            onClose={() => setReviewing(false)}
+          >
+            {canEdit && editing && (
+              <ReviewForm
+                heading={false}
+                edit={editing}
+                title={editing.title || title}
+                onCancel={() => setReviewing(false)}
+                onDone={(message) => {
+                  setReviewing(false);
+                  setPosted(message);
+                }}
+              />
+            )}
+            {!canEdit && reviewStrm && (
+              <ReviewForm
+                heading={false}
+                strm={reviewStrm}
+                sections={reviewSections}
+                classNbr={reviewNbr}
+                title={title}
+                onCancel={() => setReviewing(false)}
+                onDone={(message) => {
+                  setReviewing(false);
+                  setPosted(message);
+                }}
+              />
+            )}
+          </Dialog>
+        )}
     </>
   );
 
