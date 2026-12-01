@@ -225,6 +225,10 @@ nav.site-nav button.wcfm-nav-button {
   gap: 0;
 }
 
+nav.site-nav button.wcfm-nav-button.playing .material-icons:first-child {
+  color: #c4a0ef;
+}
+
 nav.site-nav button.nav-icon-button.wcfm-nav-button .nav-user-caret {
   font-size: 1.15rem;
   width: 1.15rem;

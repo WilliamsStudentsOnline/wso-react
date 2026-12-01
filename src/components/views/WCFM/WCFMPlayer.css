@@ -17,9 +17,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
+  width: 2rem;
   min-width: 0;
-  height: 2.25rem;
+  height: 2rem;
   margin: 0;
   padding: 0;
   border-radius: 50%;
@@ -33,6 +33,10 @@
 
 .wcfm-player button.wcfm-player-toggle:active {
   background: var(--brand-bar-active);
+}
+
+.wcfm-player button.wcfm-player-toggle .material-icons {
+  font-size: 1.25rem;
 }
 
 .wcfm-player-text {
@@ -61,6 +65,13 @@
   display: flex;
   align-items: center;
   gap: 0.3rem;
+}
+
+.wcfm-player-live {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #f87171;
 }
 
 .wcfm-player-site,

@@ -4270,9 +4270,9 @@ nav.site-nav .nav-skeleton-link::after {
   border-radius: 2px;
   background: linear-gradient(
     -90deg,
-    var(--border-divider) 0%,
-    var(--border-input) 50%,
-    var(--border-divider) 100%
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.1) 100%
   );
   background-size: 400% 400%;
   animation: nav-skeleton-pulse 1.2s ease-in-out infinite;
@@ -4295,9 +4295,9 @@ nav.site-nav .avatar .nav-skeleton-circle {
   border-radius: 15px;
   background: linear-gradient(
     -90deg,
-    var(--border-divider) 0%,
-    var(--border-input) 50%,
-    var(--border-divider) 100%
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.1) 100%
   );
   background-size: 400% 400%;
   animation: nav-skeleton-pulse 1.2s ease-in-out infinite;
@@ -4309,8 +4309,8 @@ nav.site-nav .avatar .nav-avatar-fallback {
   width: 30px;
   height: 30px;
   border-radius: 15px;
-  background: var(--border-divider);
-  color: var(--border-input);
+  background: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.6);
   font-size: 22px;
 }
 @keyframes nav-skeleton-pulse {
