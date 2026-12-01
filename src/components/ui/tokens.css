@@ -51,6 +51,9 @@
   --skeleton-highlight: #f8f8f8;
   --shadow: hsla(0, 0%, 0%, 0.2);
   --brand-selected-bg: #e5dcfb;
+  --scrollbar-track: var(--surface-raised);
+  --scrollbar-thumb: var(--text-subtle);
+  --scrollbar-thumb-hover: var(--text-muted);
 
   --nav-bg: #282e42;
   --nav-dropdown-border: var(--nav-bg);
@@ -119,6 +122,9 @@
   --skeleton-highlight: #3a3a48;
   --shadow: hsla(0, 0%, 0%, 0.45);
   --brand-selected-bg: var(--brand-tint-strong);
+  --scrollbar-track: color-mix(in srgb, var(--brand-bar) 12%, transparent);
+  --scrollbar-thumb: color-mix(in srgb, var(--brand-bar) 55%, #888);
+  --scrollbar-thumb-hover: var(--brand-bar);
 
   --nav-bg: #1a1e2c;
   --nav-dropdown-border: var(--border-default);
