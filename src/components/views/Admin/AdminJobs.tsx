@@ -11,6 +11,7 @@ import { getWSO } from "../../../lib/authSlice";
 import { Button, Select } from "../../ui";
 import "./AdminJobs.css";
 
+const RUNS_POLL_MS = 5000;
 const ALL_RUNS = "__all__";
 
 const isBackfillJob = (job: AdminJobInfo) =>
@@ -144,6 +145,17 @@ const AdminJobs = () => {
     softRunsOnSelectRef.current = false;
     void loadRunsRef.current(selected, soft ? { soft: true } : undefined);
   }, [selected]);
+
+  const hasLiveRun = runs.some(
+    (r) => r.status === "pending" || r.status === "running"
+  );
+  useEffect(() => {
+    if (!selected || !hasLiveRun) return undefined;
+    const id = window.setInterval(() => {
+      void loadRunsRef.current(selected, { soft: true });
+    }, RUNS_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [selected, hasLiveRun]);
 
   useEffect(() => {
     if (selected && selected !== ALL_RUNS && selected.startsWith("backfill_")) {
