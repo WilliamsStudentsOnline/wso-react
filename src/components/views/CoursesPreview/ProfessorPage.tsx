@@ -18,7 +18,7 @@ import {
 } from "wso-api-client/lib/services/types";
 import { useAppSelector } from "../../../lib/store";
 import { getWSO } from "../../../lib/authSlice";
-import FactrakRatings from "../Factrak/FactrakRatings";
+import TextRatings from "./TextRatings";
 import { ProfessorPageSkeleton } from "./Skeletons";
 import {
   codes,
@@ -378,7 +378,7 @@ const ProfessorPage = ({
                         : "cp-legacy-ratings"
                     }
                   >
-                    <FactrakRatings ratings={ratings} />
+                    <TextRatings ratings={ratings} />
                   </div>
                 ) : (
                   <p className="cp-placeholder">

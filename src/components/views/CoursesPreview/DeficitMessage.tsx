@@ -1,7 +1,8 @@
 // React imports
 import React, { useState } from "react";
 import { useAppSelector } from "../../../lib/store";
-import { getWSO } from "../../../lib/authSlice";
+import { getAPIToken, getWSO } from "../../../lib/authSlice";
+import { containsOneOfScopes, scopes } from "../../../lib/general";
 import { User } from "../../../lib/types";
 
 const ERROR_ALREADY_REQUESTED = 1560;
@@ -19,11 +20,7 @@ const ExemptionRequest = () => {
 
   if (!open) {
     return (
-      <button
-        className="inline-button"
-        type="button"
-        onClick={() => setOpen(true)}
-      >
+      <button className="cp-link" type="button" onClick={() => setOpen(true)}>
         Request an exemption
       </button>
     );
@@ -53,41 +50,50 @@ const ExemptionRequest = () => {
   };
 
   return (
-    <form onSubmit={send}>
+    <form className="cp-rf cp-exempt" onSubmit={send}>
       <textarea
         value={reason}
         onChange={(event) => setReason(event.target.value)}
         aria-label="Reason for exemption"
+        placeholder="Please briefly explain the reason for this request"
         maxLength={1000}
         rows={3}
       />
-      {error && <p>{error}</p>}
-      <button
-        className="inline-button"
-        type="submit"
-        disabled={sending || !reason.trim()}
-      >
-        Send
-      </button>
-      &ensp;
-      <button
-        className="inline-button"
-        type="button"
-        disabled={sending}
-        onClick={() => {
-          setOpen(false);
-          setError("");
-        }}
-      >
-        Cancel
-      </button>
+      {error && (
+        <p className="cp-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="cp-rf-actions">
+        <button
+          className="cp-rf-submit"
+          type="submit"
+          disabled={sending || !reason.trim()}
+        >
+          {sending ? "Sending…" : "Send request"}
+        </button>
+        <button
+          className="cp-link"
+          type="button"
+          disabled={sending}
+          onClick={() => {
+            setOpen(false);
+            setError("");
+          }}
+        >
+          Cancel
+        </button>
+      </div>
     </form>
   );
 };
 
 // Generates the factrak survey deficit message if necessary
-const FactrakDeficitMessage = ({ currUser }: { currUser: User | null }) => {
+const DeficitMessage = ({ currUser }: { currUser: User | null }) => {
+  const token = useAppSelector(getAPIToken);
+  const admin = containsOneOfScopes(token, [scopes.ScopeFactrakAdmin]);
   if (
+    !admin &&
     currUser &&
     currUser.factrakSurveyDeficit &&
     currUser.factrakSurveyDeficit > 0
@@ -99,10 +105,8 @@ const FactrakDeficitMessage = ({ currUser }: { currUser: User | null }) => {
             make the blur go away!`}
         </strong>
         <br />
-        To write a review, just search a prof&apos;s name directly above, or
-        click a department on the left to see a list of profs in that
-        department. Then click the link on the prof&apos;s page to write a
-        review!
+        To write a review, open a professor&apos;s page and click Review this
+        professor, or review a course from Your courses.
         <br />
         <ExemptionRequest />
         <br />
@@ -113,4 +117,4 @@ const FactrakDeficitMessage = ({ currUser }: { currUser: User | null }) => {
   return null;
 };
 
-export default FactrakDeficitMessage;
+export default DeficitMessage;

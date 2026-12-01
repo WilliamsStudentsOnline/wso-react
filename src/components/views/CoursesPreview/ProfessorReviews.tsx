@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { ModelsFactrakSurvey } from "wso-api-client/lib/services/types";
 import { useAppSelector } from "../../../lib/store";
 import { getCurrUser, getWSO } from "../../../lib/authSlice";
-import FactrakDeficitMessage from "../Factrak/FactrakUtils";
+import DeficitMessage from "./DeficitMessage";
 import {
   coursesPath,
   postedDate,
@@ -139,7 +139,7 @@ const ProfessorReviews = ({
           )}
         </div>
         <div className="cp-deficit">
-          <FactrakDeficitMessage currUser={currUser} />
+          <DeficitMessage currUser={currUser} />
         </div>
         {body()}
       </div>

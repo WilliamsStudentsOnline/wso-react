@@ -268,11 +268,13 @@ const AdminTasks = () => {
         <div>
           {survey ? (
             <span>
-              <Link to={`/factrak/professors/${survey.professorID}`}>
+              <Link to={`/factrak/professor/${survey.professorID}`}>
                 {survey.professor?.name || "Professor"}
               </Link>
               &nbsp;
-              <Link to={`/factrak/courses/${survey.courseID}`}>
+              <Link
+                to={`/factrak/courses/${survey.courseID}/${survey.professorID}`}
+              >
                 {`${survey.course?.areaOfStudy?.abbreviation || ""} ${
                   survey.course?.number || ""
                 }`.trim()}

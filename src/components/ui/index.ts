@@ -43,6 +43,3 @@ export type { HelpAbbrProps } from "./HelpAbbr";
 
 export { default as CommentCard } from "./CommentCard";
 export type { CommentCardProps } from "./CommentCard";
-
-export { default as RankingsTable } from "./RankingsTable";
-export type { RankingsTableProps, RankingsMetricOption } from "./RankingsTable";

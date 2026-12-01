@@ -109,7 +109,7 @@ const Nav = () => {
     if (currUser?.type === userTypeStudent) {
       return (
         <li>
-          <Link to="/courses-preview">Factrak</Link>
+          <Link to="/factrak">Factrak</Link>
         </li>
       );
     }
