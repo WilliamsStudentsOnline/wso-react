@@ -453,16 +453,23 @@ const Transcript = ({
   loadTerm,
   onPreview,
   onHover,
+  onTerm,
 }: {
   entries: MyCourse[];
   activeStrm?: number | null;
   loadTerm: LoadTerm;
   onPreview: (ghost: MyCourse | null) => void;
   onHover: (id: number | null) => void;
+  onTerm: (strm: number) => void;
 }) => {
   // one section change open at a time
-  const [changingId, setChangingId] = useState<number | null>(null);
-  useEffect(() => setChangingId(null), [activeStrm]);
+  const [changing, setChanging] = useState<{ id: number; strm: number } | null>(
+    null
+  );
+  // close when viewing another semester
+  useEffect(() => {
+    setChanging((c) => (c && c.strm !== activeStrm ? null : c));
+  }, [activeStrm]);
   const reviews = useMyReviews();
   const years: YearGroup[] = [];
   const dated = entries
@@ -620,10 +627,13 @@ const Transcript = ({
                         onHover={
                           t.t === activeStrm ? onHover : () => onHover(null)
                         }
-                        changing={changingId === e.id}
-                        onChanging={(open) =>
-                          setChangingId(open ? (e.id ?? null) : null)
-                        }
+                        changing={!!changing && changing.id === e.id}
+                        onChanging={(open) => {
+                          setChanging(
+                            open ? { id: e.id || 0, strm: t.t } : null
+                          );
+                          if (open && t.t !== activeStrm) onTerm(t.t);
+                        }}
                         onPreview={t.t === activeStrm ? onPreview : undefined}
                       />
                     ))}
@@ -976,6 +986,7 @@ const MyCoursesView = ({
           loadTerm={loadTerm}
           onPreview={previewGhost}
           onHover={hoverRow}
+          onTerm={setPicked}
         />
       </div>
     </div>
