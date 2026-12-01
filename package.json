@@ -68,6 +68,7 @@
     "postbuild": "purgecss --config ./purgecss.config.js",
     "test": "vitest",
     "test:ci": "vitest run",
+    "check:ts-only": "bash scripts/check-no-js.sh",
     "lint": "eslint ./src",
     "lint:fix": "eslint ./src --fix",
     "format": "prettier --write './src/**/*.{js,jsx,ts,tsx,html,css,json}'",
