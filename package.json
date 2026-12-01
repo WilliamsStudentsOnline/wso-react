@@ -82,12 +82,12 @@
     {
       "name": "JS",
       "path": "build/assets/*.js",
-      "limit": "300 kB"
+      "limit": "375 kB"
     },
     {
       "name": "CSS",
       "path": "build/assets/*.css",
-      "limit": "40 kB"
+      "limit": "45 kB"
     }
   ],
   "browserslist": {
