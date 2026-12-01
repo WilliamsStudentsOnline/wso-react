@@ -11,6 +11,7 @@ module.exports = {
       /^homepage-dining-row-status-/,
       /^dining-menu-card--/,
       /^dining--menu-open$/,
+      /^admin-jobs__status-icon--/,
     ],
     deep: [/react-date-picker/],
   },
