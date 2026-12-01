@@ -54,6 +54,7 @@
 }
 
 .wcfm-player-detail {
+  max-width: 100%;
   font-size: 0.8rem;
   opacity: 0.8;
   white-space: nowrap;
