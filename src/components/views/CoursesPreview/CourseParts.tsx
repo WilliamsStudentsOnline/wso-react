@@ -6,14 +6,22 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, m } from "motion/react";
 import { Link, useLocation, useNavigate } from "react-router";
 import {
   CoursesCourseHistoryEntry,
   CoursesInstructorResponse,
   CoursesSectionResponse,
 } from "wso-api-client/lib/services/types";
-import { coursesPath, Dreq, professorPath, strmLabel } from "./courseUtils";
+import {
+  coursesPath,
+  Dreq,
+  hasMultipleCodes,
+  meetingsText,
+  professorPath,
+  sectionName,
+  strmLabel,
+  uniqueInstructors,
+} from "./courseUtils";
 import { termOf, useMyCourses } from "./MyCourses";
 import MyTimetable from "./MyTimetable";
 import Tooltip from "./Tooltip";
@@ -297,13 +305,9 @@ const SectionPreview = ({
     setPos({ top: Math.max(EDGE, top), left, width: w });
   }, [anchor, entries]);
   return createPortal(
-    <m.div
+    <div
       ref={ref}
       className="cp-sec-preview"
-      initial={{ opacity: 0, scale: 0.97 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.97 }}
-      transition={{ duration: 0.15, ease: "easeOut" }}
       role="tooltip"
       style={pos ? pos : { visibility: "hidden" }}
     >
@@ -316,7 +320,7 @@ const SectionPreview = ({
         strm={strm}
         label={label}
       />
-    </m.div>,
+    </div>,
     document.body
   );
 };
@@ -333,6 +337,8 @@ export const SectionToggle = ({
   section,
   strm,
   onPreview,
+  select = false,
+  tooltip = true,
 }: {
   chosen: boolean;
   busy: boolean;
@@ -341,13 +347,17 @@ export const SectionToggle = ({
   section?: CoursesSectionResponse;
   strm?: number;
   onPreview?: (on: boolean) => void;
+  select?: boolean;
+  tooltip?: boolean;
 }) => {
-  const text = `${chosen ? "Remove" : "Add"} ${label} ${
+  const addText = `${chosen ? "Remove" : "Add"} ${label} ${
     chosen ? "from" : "to"
   } ${strm ? strmLabel(strm) : "Bookmarks"}`;
+  const text = select ? `Choose ${label}` : addText;
   const button = useRef<HTMLButtonElement>(null);
   const [previewing, setPreviewing] = useState(false);
-  const previewable = !chosen && !!section && !!strm && hasTimes(section);
+  const previewable =
+    !select && !chosen && !!section && !!strm && hasTimes(section);
   const show = () => {
     if (onPreview) onPreview(true);
     else if (canHover()) setPreviewing(true);
@@ -370,7 +380,10 @@ export const SectionToggle = ({
   }, [previewing]);
   return (
     <>
-      <Tooltip text={previewable || chosen ? undefined : text} contents>
+      <Tooltip
+        text={!tooltip || select || previewable || chosen ? undefined : text}
+        contents
+      >
         <button
           ref={button}
           type="button"
@@ -389,22 +402,80 @@ export const SectionToggle = ({
           onBlur={previewable ? hide : undefined}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d={chosen ? "M3 8.5l3.2 3.2L13 4.5" : "M8 3v10M3 8h10"} />
+            {(chosen || !select) && (
+              <path d={chosen ? "M3 8.5l3.2 3.2L13 4.5" : "M8 3v10M3 8h10"} />
+            )}
           </svg>
         </button>
       </Tooltip>
-      <AnimatePresence>
-        {previewing && previewable && button.current && section && strm && (
-          <SectionPreview
-            key="preview"
-            anchor={button.current}
-            section={section}
-            strm={strm}
-            label={label}
-          />
-        )}
-      </AnimatePresence>
+      {previewing && previewable && button.current && section && strm && (
+        <SectionPreview
+          anchor={button.current}
+          section={section}
+          strm={strm}
+          label={label}
+        />
+      )}
     </>
+  );
+};
+
+export type SectionRow = CoursesSectionResponse & {
+  strm?: number;
+  termLabel?: string;
+};
+
+export const SectionRows = ({
+  rows,
+  strm,
+  chosen = () => false,
+  busy,
+  onToggle,
+  onPreview,
+  select = false,
+  tooltip = true,
+}: {
+  rows: SectionRow[];
+  strm?: number;
+  chosen?: (s: SectionRow) => boolean;
+  busy?: number | null;
+  onToggle: (s: SectionRow) => void;
+  onPreview?: (s: SectionRow | null) => void;
+  select?: boolean;
+  tooltip?: boolean;
+}) => {
+  const showCodes = hasMultipleCodes(rows);
+  return (
+    <ul className="cp-tr-offers">
+      {rows.map((s) => (
+        <li key={`${s.strm || strm}-${s.classNbr}`} className="cp-tr-offer">
+          <span className="cp-tr-code">{s.code}</span>
+          <span className="cp-tr-offer-facts">
+            {[
+              s.termLabel,
+              `${s.component || ""} ${s.section || ""}`.trim(),
+              meetingsText(s.meetings),
+              uniqueInstructors([s])
+                .map((i) => i.name)
+                .join(", "),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <SectionToggle
+            chosen={chosen(s)}
+            busy={!!busy && busy === s.classNbr}
+            label={sectionName(s, showCodes)}
+            section={s}
+            strm={s.strm || strm}
+            onClick={() => onToggle(s)}
+            onPreview={onPreview && ((on) => onPreview(on ? s : null))}
+            select={select}
+            tooltip={tooltip}
+          />
+        </li>
+      ))}
+    </ul>
   );
 };
 

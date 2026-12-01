@@ -140,7 +140,7 @@ const MyTimetable = ({
     (_, i) => START_HOUR + i
   );
   days.forEach(([d]) => assignLanes(blocks.filter((b) => b.day === d)));
-  const hovering = blocks.some((b) => b.entry.id === hoverId);
+  const hovering = entries.some((e) => e.id === hoverId);
   const hoverClass = (b: Block) => {
     if (!hovering) return "";
     return b.entry.id === hoverId ? " cp-tt-block--hover" : " cp-tt-block--dim";

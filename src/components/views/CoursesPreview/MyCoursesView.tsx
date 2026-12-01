@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { Link } from "react-router";
 import {
@@ -15,18 +15,13 @@ import {
   coursePagePath,
   currentTerm,
   firstCode,
-  hasMultipleCodes,
   mainSections,
-  meetingsText,
   pickableSections,
   saveSession,
   savedStrm,
-  sectionLabel,
-  sectionName,
-  uniqueInstructors,
   strmLabel,
 } from "./courseUtils";
-import { DreqBadges, SectionToggle, useSectionToggle } from "./CourseParts";
+import { DreqBadges, SectionRows, useSectionToggle } from "./CourseParts";
 import Dialog from "./Dialog";
 import { MyDistributions } from "./Distributions";
 import { useAppSelector } from "../../../lib/store";
@@ -39,7 +34,6 @@ import { useLiveEffect, useSessionChoice } from "./hooks";
 import MyTimetable from "./MyTimetable";
 import { useMyReviews } from "./MyReviewSection";
 import TermHeader from "./TermHeader";
-import { Collapse } from "./Collapse";
 import RowMenu, { RowMenuItem } from "./RowMenu";
 import { MineSkeleton } from "./Skeletons";
 import Tooltip from "./Tooltip";
@@ -75,12 +69,14 @@ const MyItemMenu = ({
   reviews,
   onError,
   onChangeSection,
+  changing = false,
   onReview,
 }: {
   entry: MyCourse;
   reviews: Review[];
   onError: (message: string | null) => void;
   onChangeSection?: () => void;
+  changing?: boolean;
   onReview?: () => void;
 }) => {
   const my = useMyCourses();
@@ -129,7 +125,7 @@ const MyItemMenu = ({
   });
   if (onChangeSection) {
     items.push({
-      label: "Change section",
+      label: changing ? "Close section change" : "Change section",
       onSelect: onChangeSection,
       disabled: busy,
     });
@@ -152,24 +148,33 @@ const MyItemMenu = ({
   return <RowMenu label={`Options for ${e.title || "course"}`} items={items} />;
 };
 
+const GHOST_ID = -1;
+
+const ghostOf = (e: MyCourse, s: CoursesSectionResponse): MyCourse => ({
+  id: GHOST_ID,
+  crseID: e.crseID,
+  title: s.code || firstCode(e),
+  sections: [s],
+});
+
 const SectionChange = ({
   entry: e,
   strm,
   onDone,
+  onPreview,
 }: {
   entry: MyCourse;
   strm: number;
   onDone: () => void;
+  onPreview?: (ghost: MyCourse | null) => void;
 }) => {
   const wso = useAppSelector(getWSO);
   const my = useMyCourses();
   const [sections, setSections] = useState<CoursesSectionResponse[] | null>(
     null
   );
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const code = firstCode(e) || e.title || "";
-
   useLiveEffect(
     (live) => {
       wso.coursesService
@@ -184,47 +189,41 @@ const SectionChange = ({
     },
     [wso, strm, e.crseID]
   );
-
+  const current = (e.sections || []).find(
+    (s) => s.component !== "LAB" && s.classNbr
+  );
   const pick = async (classNbr: number) => {
-    setBusy(true);
+    if (current && current.classNbr === classNbr) {
+      onDone();
+      return;
+    }
+    setBusy(classNbr);
+    if (onPreview) onPreview(null);
     const labs = (e.sections || [])
       .filter((s) => s.component === "LAB" && s.classNbr)
       .map((s) => s.classNbr || 0);
     const failure = await my.update(e.id || 0, {
       classNbrs: [...labs, classNbr],
     });
-    setBusy(false);
+    setBusy(null);
     if (failure) setError(failure);
     else onDone();
   };
-
-  const current = (e.sections || []).find(
-    (s) => s.component !== "LAB" && s.classNbr
-  );
   return (
-    <span className="cp-tr-change">
-      <select
-        aria-label={`Section of ${code}`}
-        value={(sections && current && current.classNbr) || ""}
-        disabled={busy || !sections}
-        onChange={(ev) => pick(Number(ev.target.value))}
-      >
-        {(!sections || !current) && (
-          <option value="" disabled>
-            {sections ? "Choose a section" : "Loading sections…"}
-          </option>
-        )}
-        {(sections || []).map((s) => (
-          <option key={s.classNbr} value={s.classNbr}>
-            {sectionLabel(s, false)}
-          </option>
-        ))}
-      </select>{" "}
-      <button type="button" className="cp-link cp-tt-pick" onClick={onDone}>
-        Cancel
-      </button>
-      {error && <span className="cp-tr-note cp-tr-note--error"> {error}</span>}
-    </span>
+    <>
+      {sections && (
+        <SectionRows
+          rows={sections}
+          strm={strm}
+          chosen={(s) => !!current && s.classNbr === current.classNbr}
+          busy={busy}
+          onToggle={(s) => pick(s.classNbr || 0)}
+          onPreview={onPreview && ((s) => onPreview(s ? ghostOf(e, s) : null))}
+          tooltip={false}
+        />
+      )}
+      {error && <p className="cp-tr-note--error">{error}</p>}
+    </>
   );
 };
 
@@ -233,8 +232,6 @@ type Listing = {
   course: CoursesTermCourseResponse | null | undefined;
   onPreview: (ghost: MyCourse | null) => void;
 };
-
-const GHOST_ID = -1;
 
 const BookmarkListing = ({
   entry: e,
@@ -251,50 +248,21 @@ const BookmarkListing = ({
   if (!course || my.find(e.crseID || "", strm)) return null;
   const sections = pickableSections(course.sections, true);
   if (sections.length === 0) return null;
-  const showCodes = hasMultipleCodes(sections);
   return (
-    <ul className="cp-tr-offers">
-      {sections.map((s) => (
-        <li key={s.classNbr} className="cp-tr-offer">
-          <span className="cp-tr-code">{s.code}</span>
-          <span className="cp-tr-offer-facts">
-            {[
-              `${s.component || ""} ${s.section || ""}`.trim(),
-              meetingsText(s.meetings),
-              uniqueInstructors([s])
-                .map((i) => i.name)
-                .join(", "),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-          <SectionToggle
-            chosen={false}
-            busy={busySection === s.classNbr}
-            label={sectionName(s, showCodes)}
-            section={s}
-            strm={strm}
-            onClick={() => {
-              onPreview(null);
-              toggleSection(s.classNbr || 0);
-            }}
-            onPreview={(on) =>
-              onPreview(
-                on
-                  ? {
-                      id: GHOST_ID,
-                      crseID: e.crseID,
-                      title: s.code || firstCode(e),
-                      sections: [s],
-                    }
-                  : null
-              )
-            }
-          />
-        </li>
-      ))}
-      {sectionError && <li className="cp-tr-note--error">{sectionError}</li>}
-    </ul>
+    <>
+      <SectionRows
+        rows={sections}
+        strm={strm}
+        busy={busySection}
+        onToggle={(s) => {
+          onPreview(null);
+          toggleSection(s.classNbr || 0);
+        }}
+        onPreview={(s) => onPreview(s ? ghostOf(e, s) : null)}
+        tooltip={false}
+      />
+      {sectionError && <p className="cp-tr-note--error">{sectionError}</p>}
+    </>
   );
 };
 
@@ -303,17 +271,22 @@ const TranscriptLine = ({
   reviews,
   listing,
   onHover,
+  onPreview,
+  changing = false,
+  onChanging,
 }: {
   entry: MyCourse;
   reviews: Review[];
   listing?: Listing;
   onHover?: (id: number | null) => void;
+  onPreview?: (ghost: MyCourse | null) => void;
+  changing?: boolean;
+  onChanging?: (open: boolean) => void;
 }) => {
   const term = termOf(e);
   const factrak = useFactrakAccess();
   const my = useMyCourses();
   const [reviewing, setReviewing] = useState(false);
-  const [changing, setChanging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [posted, setPosted] = useState<string | null>(null);
   const title = e.title || "";
@@ -389,11 +362,15 @@ const TranscriptLine = ({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
       className={e.hidden ? "cp-tr-line cp-tr-line--hidden" : "cp-tr-line"}
-      onMouseEnter={onHover && (() => onHover(e.id ?? null))}
-      onMouseLeave={onHover && (() => onHover(null))}
     >
-      <span className="cp-tr-code">{code}</span>
+      <span
+        className="cp-tr-code"
+        onMouseEnter={onHover && (() => onHover(e.id ?? null))}
+      >
+        {code}
+      </span>
       <Link
+        onMouseEnter={onHover && (() => onHover(e.id ?? null))}
         className="cp-title cp-title-link cp-tr-title"
         to={coursePagePath(e.crseID || "", term && term.strm)}
         state={{ fromList: true }}
@@ -410,7 +387,10 @@ const TranscriptLine = ({
         entry={e}
         reviews={reviews}
         onError={setError}
-        onChangeSection={term ? () => setChanging(true) : undefined}
+        onChangeSection={
+          term && onChanging ? () => onChanging(!changing) : undefined
+        }
+        changing={changing}
         onReview={
           reviewable && !e.hasReview && factrak && !loadingSections
             ? openReview
@@ -418,17 +398,14 @@ const TranscriptLine = ({
         }
       />
       {listing && <BookmarkListing entry={e} listing={listing} />}
-      <div className="cp-tr-change-slot">
-        <Collapse open={changing && !!term}>
-          {term && (
-            <SectionChange
-              entry={e}
-              strm={term.strm}
-              onDone={() => setChanging(false)}
-            />
-          )}
-        </Collapse>
-      </div>
+      {changing && term && (
+        <SectionChange
+          entry={e}
+          strm={term.strm}
+          onDone={() => onChanging && onChanging(false)}
+          onPreview={onPreview}
+        />
+      )}
       {(error || posted) && (
         <span
           className={error ? "cp-tr-note cp-tr-note--error" : "cp-tr-note"}
@@ -483,6 +460,9 @@ const Transcript = ({
   onPreview: (ghost: MyCourse | null) => void;
   onHover: (id: number | null) => void;
 }) => {
+  // one section change open at a time
+  const [changingId, setChangingId] = useState<number | null>(null);
+  useEffect(() => setChangingId(null), [activeStrm]);
   const reviews = useMyReviews();
   const years: YearGroup[] = [];
   const dated = entries
@@ -561,7 +541,8 @@ const Transcript = ({
     .concat(years.filter((y) => y.end !== activeYear));
 
   return (
-    <div className="cp-tr">
+    // highlight clears only on leaving the list
+    <div className="cp-tr" onMouseLeave={() => onHover(null)}>
       {saved.length > 0 && (
         <section className="cp-tr-year">
           <h4 className="cp-tr-year-h">
@@ -604,6 +585,7 @@ const Transcript = ({
                       entry={e}
                       reviews={reviewsOf(reviews, e)}
                       listing={listingOf(e)}
+                      onHover={() => onHover(null)}
                     />
                   ))}
                 </AnimatePresence>
@@ -635,7 +617,14 @@ const Transcript = ({
                         key={e.id}
                         entry={e}
                         reviews={reviewsOf(reviews, e)}
-                        onHover={t.t === activeStrm ? onHover : undefined}
+                        onHover={
+                          t.t === activeStrm ? onHover : () => onHover(null)
+                        }
+                        changing={changingId === e.id}
+                        onChanging={(open) =>
+                          setChangingId(open ? (e.id ?? null) : null)
+                        }
+                        onPreview={t.t === activeStrm ? onPreview : undefined}
                       />
                     ))}
                   </AnimatePresence>
@@ -653,88 +642,74 @@ const SectionPick = ({
   entry: e,
   strm,
   component,
+  onPreview,
 }: {
   entry: MyCourse;
   strm: number;
   component?: string;
+  onPreview: (ghost: MyCourse | null) => void;
 }) => {
   const wso = useAppSelector(getWSO);
   const my = useMyCourses();
   const [sections, setSections] = useState<CoursesSectionResponse[] | null>(
     null
   );
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const code = firstCode(e) || e.title || "";
   const kind = component ? componentName(component) : "";
 
-  const open = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await wso.coursesService.getCourseInSemester(
-        strm,
-        e.crseID || ""
-      );
-      const all = pickableSections(res.data && res.data.sections);
-      const list = component
-        ? all.filter((s) => s.component === component)
-        : mainSections(all);
-      if (list.length === 0) setError("No sections that semester.");
-      else setSections(list);
-    } catch (err) {
-      setError("Couldn't load the sections.");
-    }
-    setBusy(false);
-  };
+  useLiveEffect(
+    (live) => {
+      setSections(null);
+      setError(null);
+      wso.coursesService
+        .getCourseInSemester(strm, e.crseID || "")
+        .then((res) => {
+          if (!live()) return;
+          const all = pickableSections(res.data && res.data.sections);
+          const list = component
+            ? all.filter((s) => s.component === component)
+            : mainSections(all);
+          if (list.length === 0) setError("No sections that semester.");
+          setSections(list);
+        })
+        .catch(() => live() && setError("Couldn't load the sections."));
+    },
+    [wso, strm, e.crseID, component]
+  );
 
   const pick = async (classNbr: number) => {
-    setBusy(true);
+    setBusy(classNbr);
+    onPreview(null);
     const chosen = (e.sections || []).map((s) => s.classNbr || 0);
     const failure = await my.update(e.id || 0, {
       classNbrs: component ? [...chosen.filter(Boolean), classNbr] : [classNbr],
     });
-    setBusy(false);
+    setBusy(null);
     if (failure) setError(failure);
-    else setSections(null);
   };
 
   return (
-    <li>
-      {sections ? (
-        <select
-          aria-label={`${kind || "Section"} of ${code}`}
-          value=""
-          disabled={busy}
-          onChange={(ev) => pick(Number(ev.target.value))}
+    <li className="cp-tt-note-item">
+      <span>
+        Pick a {kind ? kind.toLowerCase() : "section"} for{" "}
+        <Link
+          to={coursePagePath(e.crseID || "", strm || undefined)}
+          state={{ fromList: true }}
         >
-          <option value="" disabled>
-            Choose a {kind ? `${kind.toLowerCase()} ` : ""}section
-          </option>
-          {sections.map((s) => (
-            <option key={s.classNbr} value={s.classNbr}>
-              {sectionLabel(s, false)}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <>
-          <button
-            type="button"
-            className="cp-link cp-tt-pick"
-            disabled={busy}
-            onClick={open}
-          >
-            {kind || "Choose a section"}
-          </button>{" "}
-          for{" "}
-          <Link
-            to={coursePagePath(e.crseID || "", strm || undefined)}
-            state={{ fromList: true }}
-          >
-            {code}
-          </Link>
-        </>
+          {code}
+        </Link>
+      </span>
+      {sections && sections.length > 0 && (
+        <SectionRows
+          rows={sections}
+          strm={strm}
+          busy={busy}
+          onToggle={(s) => pick(s.classNbr || 0)}
+          onPreview={(s) => onPreview(s ? ghostOf(e, s) : null)}
+          tooltip={false}
+        />
       )}
       {error && <span className="cp-tr-note cp-tr-note--error"> {error}</span>}
     </li>
@@ -751,7 +726,21 @@ const MyCoursesView = ({
   loadTerm: LoadTerm;
 }) => {
   const [ghost, setGhost] = useState<MyCourse | null>(null);
+  const ghostClear = useRef<number | undefined>(undefined);
+  // keep preview while moving between add buttons
+  const previewGhost = useCallback((g: MyCourse | null) => {
+    window.clearTimeout(ghostClear.current);
+    if (g) setGhost(g);
+    else ghostClear.current = window.setTimeout(() => setGhost(null), 120);
+  }, []);
   const [hoverId, setHoverId] = useState<number | null>(null);
+  const hoverClear = useRef<number | undefined>(undefined);
+  // keep highlight while moving between rows
+  const hoverRow = useCallback((id: number | null) => {
+    window.clearTimeout(hoverClear.current);
+    if (id !== null) setHoverId(id);
+    else hoverClear.current = window.setTimeout(() => setHoverId(null), 120);
+  }, []);
   const my = useMyCourses();
   const sideRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -935,6 +924,7 @@ const MyCoursesView = ({
                       entry={r.entry}
                       strm={strm || 0}
                       component={r.component}
+                      onPreview={previewGhost}
                     />
                   ))}
                 </ul>
@@ -943,7 +933,12 @@ const MyCoursesView = ({
             {noSection.length > 0 && (
               <ul>
                 {noSection.map((e) => (
-                  <SectionPick key={e.id} entry={e} strm={strm || 0} />
+                  <SectionPick
+                    key={e.id}
+                    entry={e}
+                    strm={strm || 0}
+                    onPreview={previewGhost}
+                  />
                 ))}
               </ul>
             )}
@@ -979,8 +974,8 @@ const MyCoursesView = ({
           entries={my.entries}
           activeStrm={strm}
           loadTerm={loadTerm}
-          onPreview={setGhost}
-          onHover={setHoverId}
+          onPreview={previewGhost}
+          onHover={hoverRow}
         />
       </div>
     </div>

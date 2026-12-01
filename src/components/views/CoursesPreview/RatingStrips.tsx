@@ -1,4 +1,5 @@
 import React, { ReactNode } from "react";
+import { RATING_WORDS as WORDS } from "./reviewUtils";
 
 type StripQuestion = {
   question?: string;
@@ -21,72 +22,6 @@ const LABELS: Record<string, string> = {
   mentalHealthSupport: "Mental health support",
 };
 const ORDER = Object.keys(LABELS);
-
-const WORDS: Record<string, string[]> = {
-  courseWorkload: [
-    "very easy",
-    "easy",
-    "somewhat easy",
-    "normal",
-    "somewhat hard",
-    "hard",
-    "very hard",
-  ],
-  courseStimulating: [
-    "very boring",
-    "boring",
-    "somewhat boring",
-    "neither boring nor stimulating",
-    "somewhat stimulating",
-    "stimulating",
-    "very stimulating",
-  ],
-  approachability: [
-    "very unapproachable",
-    "unapproachable",
-    "somewhat unapproachable",
-    "somewhat approachable",
-    "moderately approachable",
-    "approachable",
-    "very approachable",
-  ],
-  leadLecture: [
-    "very ineffective",
-    "ineffective",
-    "somewhat ineffective",
-    "somewhat effective",
-    "moderately effective",
-    "effective",
-    "very effective",
-  ],
-  promoteDiscussion: [
-    "very ineffective",
-    "ineffective",
-    "somewhat ineffective",
-    "somewhat effective",
-    "moderately effective",
-    "effective",
-    "very effective",
-  ],
-  outsideHelpfulness: [
-    "very unhelpful",
-    "unhelpful",
-    "somewhat unhelpful",
-    "somewhat helpful",
-    "moderately helpful",
-    "helpful",
-    "very helpful",
-  ],
-  mentalHealthSupport: [
-    "very ineffective",
-    "ineffective",
-    "somewhat ineffective",
-    "somewhat effective",
-    "moderately effective",
-    "effective",
-    "very effective",
-  ],
-};
 
 const pos = (q: StripQuestion, v: number) => {
   const [lo, hi] = q.percent ? [0, 100] : [1, 7];
@@ -111,10 +46,13 @@ const phrase = (q: StripQuestion, v: number) => {
   if (q.percent) return { lead: `${Math.round(v)}%`, rest: REST[key] || "" };
   const words = WORDS[key];
   if (!words) return { lead: v.toFixed(1), rest: LABELS[key] || key };
-  return {
-    lead: capitalize(words[Math.min(6, Math.max(0, Math.round(v) - 1))]),
-    rest: REST[key] || "",
-  };
+  const word = words[Math.min(6, Math.max(0, Math.round(v) - 1))];
+  // "normal" alone is unclear without the question
+  const rest =
+    key === "courseStimulating" && word === "normal"
+      ? "stimulation"
+      : REST[key] || "";
+  return { lead: capitalize(word), rest };
 };
 
 export const stripQuestions = (stats: StripStats | undefined) =>

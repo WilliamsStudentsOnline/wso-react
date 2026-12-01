@@ -11,14 +11,9 @@ import { getWSO } from "../../../lib/authSlice";
 import {
   canReviewTerm,
   coursePagePath,
-  hasMultipleCodes,
-  meetingsText,
   pickableSections,
   professorPath,
-  sectionLabel,
-  sectionName,
   uniqueByStrm,
-  withDetails,
 } from "./courseUtils";
 import { Collapse } from "./Collapse";
 import Dialog from "./Dialog";
@@ -29,6 +24,7 @@ import { useFactrakAccess } from "./reviewUtils";
 import { apiErrorText } from "./apiErrors";
 import { TextSkeleton } from "./Skeletons";
 import { useLiveEffect } from "./hooks";
+import { SectionRow, SectionRows } from "./CourseParts";
 
 type Review = CoursesMyReviewResponse;
 type Panel = "edit" | "delete" | null;
@@ -46,24 +42,23 @@ const dateText = (iso?: string) => {
     : "";
 };
 
-const SectionPicker = ({
+const TermOffers = ({
   crseID,
   initialStrm,
-  initialNbr,
-  onPick,
+  linkedNbr,
+  busy,
+  onLink,
 }: {
   crseID: string;
   initialStrm?: number;
-  initialNbr?: number;
-  onPick: (pick?: { strm: number; classNbr: number }) => void;
+  linkedNbr?: number;
+  busy: number | null;
+  onLink: (strm: number, classNbr: number) => void;
 }) => {
   const wso = useAppSelector(getWSO);
   const [terms, setTerms] = useState<Array<{ strm: number; label: string }>>();
   const [strm, setStrm] = useState<number>();
   const [sections, setSections] = useState<CoursesSectionResponse[]>();
-  const [classNbr, setClassNbr] = useState<number>();
-  const pickRef = useRef(onPick);
-  pickRef.current = onPick;
 
   useLiveEffect(
     (live) => {
@@ -93,27 +88,17 @@ const SectionPicker = ({
   useLiveEffect(
     (live) => {
       setSections(undefined);
-      setClassNbr(undefined);
       if (!strm) return;
       wso.coursesService
         .getCourseInSemester(strm, crseID)
         .then((res) => {
           if (!live()) return;
-          const list = pickableSections(res.data && res.data.sections);
-          setSections(list);
-          const wanted =
-            strm === initialStrm && list.find((s) => s.classNbr === initialNbr);
-          if (wanted) setClassNbr(wanted.classNbr);
-          else if (list.length === 1) setClassNbr(list[0].classNbr);
+          setSections(pickableSections(res.data && res.data.sections));
         })
         .catch(() => live() && setSections([]));
     },
-    [wso, crseID, strm, initialStrm, initialNbr]
+    [wso, crseID, strm]
   );
-
-  useEffect(() => {
-    pickRef.current(strm && classNbr ? { strm, classNbr } : undefined);
-  }, [strm, classNbr]);
 
   return (
     <div className="cp-rv-picker">
@@ -135,25 +120,18 @@ const SectionPicker = ({
           ))}
         </select>
       </label>
-      <label className="cp-rf-field cp-rf-field--block">
-        <span className="cp-rf-label">Section</span>
-        <select
-          value={classNbr || ""}
-          disabled={!sections || sections.length === 0}
-          onChange={(e) => setClassNbr(Number(e.target.value) || undefined)}
-        >
-          <option value="" disabled>
-            {sections && sections.length === 0
-              ? "No sections"
-              : "Choose a section"}
-          </option>
-          {(sections || []).map((s) => (
-            <option key={s.classNbr} value={s.classNbr}>
-              {sectionLabel(s, hasMultipleCodes(sections))}
-            </option>
-          ))}
-        </select>
-      </label>
+      {sections && sections.length === 0 && (
+        <p className="cp-subtle">No sections that semester.</p>
+      )}
+      {sections && sections.length > 0 && strm && (
+        <SectionRows
+          rows={sections}
+          strm={strm}
+          chosen={(s) => !!linkedNbr && s.classNbr === linkedNbr}
+          busy={busy}
+          onToggle={(s) => onLink(strm, s.classNbr || 0)}
+        />
+      )}
     </div>
   );
 };
@@ -174,77 +152,40 @@ const LinkDialog = ({
   const wso = useAppSelector(getWSO);
   const my = useMyCourses();
   const linked = review.linked as CoursesReviewSectionRef | undefined;
-  const suggestions = ((review.suggestions || []) as CoursesReviewSectionRef[])
-    .filter((s) => canReviewTerm(s.strm))
-    .filter((s) => !linked || s.classNbr !== linked.classNbr);
-  const [pick, setPick] = useState<{ strm: number; classNbr: number }>();
+  const suggestions = (
+    (review.suggestions || []) as CoursesReviewSectionRef[]
+  ).filter((s) => canReviewTerm(s.strm));
   const [other, setOther] = useState(suggestions.length === 0);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const link = async (target?: { strm: number; classNbr: number }) => {
-    if (!target || !review.id) return;
-    setBusy(true);
+  const link = async (strm: number, classNbr: number) => {
+    if (!strm || !classNbr || !review.id) return;
+    setBusy(classNbr);
     setError(null);
     try {
-      const res = await wso.coursesService.linkMyReview(review.id, target);
+      const res = await wso.coursesService.linkMyReview(review.id, {
+        strm,
+        classNbr,
+      });
       my.refresh();
       onLinked(res.data);
     } catch (e) {
       setError(apiErrorText(e, "Couldn't link the review."));
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   return (
-    <Dialog
-      title="Which section was it?"
-      subtitle={subtitle}
-      onClose={onClose}
-      footer={
-        other && crseID ? (
-          <>
-            <button type="button" className="cp-link" onClick={onClose}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="cp-rf-submit"
-              disabled={!pick || busy}
-              onClick={() => link(pick)}
-            >
-              {busy ? "Linking…" : "Link"}
-            </button>
-          </>
-        ) : undefined
-      }
-    >
+    <Dialog title="Which section was it?" subtitle={subtitle} onClose={onClose}>
       <div className="cp-rv-dialog">
         {suggestions.length > 0 && (
-          <ul className="cp-rv-suggest">
-            {suggestions.map((s) => (
-              <li key={s.classNbr}>
-                <span>
-                  {withDetails(
-                    [s.termLabel, sectionName(s, hasMultipleCodes(suggestions))]
-                      .filter(Boolean)
-                      .join(" "),
-                    [meetingsText(s.meetings)]
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className="cp-link"
-                  disabled={busy || !s.strm || !s.classNbr}
-                  onClick={() =>
-                    link({ strm: s.strm || 0, classNbr: s.classNbr || 0 })
-                  }
-                >
-                  Link
-                </button>
-              </li>
-            ))}
-          </ul>
+          <SectionRows
+            rows={suggestions as SectionRow[]}
+            chosen={(s) => !!linked && s.classNbr === linked.classNbr}
+            busy={busy}
+            onToggle={(s) => link(s.strm || 0, s.classNbr || 0)}
+          />
         )}
         {crseID && !other && (
           <button
@@ -256,11 +197,12 @@ const LinkDialog = ({
           </button>
         )}
         {crseID && other && (
-          <SectionPicker
+          <TermOffers
             crseID={crseID}
             initialStrm={linked && linked.strm}
-            initialNbr={linked && linked.classNbr}
-            onPick={setPick}
+            linkedNbr={linked && linked.classNbr}
+            busy={busy}
+            onLink={link}
           />
         )}
         {!crseID && (
@@ -445,23 +387,24 @@ const ReviewItem = ({
           }}
         />
       )}
-      <Collapse open={panel === "edit" && !!review.id && !!survey}>
-        <div className="cp-rv-panel">
-          {survey && (
-            <ReviewForm
-              edit={{ surveyID: review.id || 0, survey }}
-              title={[review.course, review.professor]
-                .filter(Boolean)
-                .join(", ")}
-              onCancel={() => setPanel(null)}
-              onDone={(message) => {
-                setPanel(null);
-                setNote(message);
-              }}
-            />
-          )}
-        </div>
-      </Collapse>
+      {panel === "edit" && !!review.id && survey && (
+        <Dialog
+          title={`Edit review of ${courseText}`}
+          subtitle={semester || undefined}
+          onClose={() => setPanel(null)}
+        >
+          <ReviewForm
+            heading={false}
+            edit={{ surveyID: review.id || 0, survey }}
+            title={[review.course, review.professor].filter(Boolean).join(", ")}
+            onCancel={() => setPanel(null)}
+            onDone={(message) => {
+              setPanel(null);
+              setNote(message);
+            }}
+          />
+        </Dialog>
+      )}
       <Collapse open={panel === "delete"}>
         <div className="cp-rv-panel">
           <p>Delete this review? This can&apos;t be undone.</p>

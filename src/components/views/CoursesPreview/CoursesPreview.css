@@ -17,7 +17,7 @@
   --cp-shadow-dialog: 0 16px 48px var(--shadow);
   --cp-z-menu: 20;
   --cp-z-pop: 50;
-  --cp-z-tip: 60;
+  --cp-z-tip: 710;
   --cp-z-dialog: 700;
   --cp-accent: var(--brand-primary-active);
 }
@@ -2261,7 +2261,7 @@
 
 .cp-sec-preview {
   position: fixed;
-  z-index: var(--cp-z-pop);
+  z-index: calc(var(--cp-z-dialog) + 1);
   font-size: var(--cp-fs-base);
   width: max-content;
   min-width: 24rem;
@@ -2321,6 +2321,16 @@
   font-size: var(--cp-fs-base);
   background: var(--color-timetable-course-warning-bg);
   border-top: 4px solid var(--color-timetable-course-warning-top);
+}
+
+.cp-tt-note-item + .cp-tt-note-item {
+  margin-top: 8px;
+}
+
+.cp-tt-note .cp-tr-offers {
+  margin: 2px 0 0;
+  padding: 2px 6px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
 }
 
 .cp-body .cp-tt-note h3 {
@@ -2744,10 +2754,6 @@
   color: var(--text-muted);
 }
 
-.cp-tr-change-slot {
-  grid-column: 2 / -1;
-}
-
 .cp-tr-offers {
   grid-column: 1 / -1;
   list-style: none;
@@ -2786,17 +2792,6 @@
 .cp-tr-offer .cp-sec-toggle svg {
   width: 0.8rem;
   height: 0.8rem;
-}
-
-.cp-tr-change {
-  display: block;
-  padding: 2px 0 4px;
-  font-size: var(--cp-fs-sm);
-}
-
-.cp-body .cp-tr-change select {
-  max-width: 100%;
-  font-size: var(--cp-fs-sm);
 }
 
 .cp-tr-note--error {
@@ -2949,12 +2944,6 @@
   }
 }
 
-.cp-row-review {
-  padding: 12px 16px;
-  background: var(--surface-muted);
-  border-top: 1px solid var(--border-subtle);
-}
-
 .cp-rf[aria-busy="true"] {
   min-height: 26rem;
 }
@@ -3094,7 +3083,7 @@
   transition: background-color var(--cp-dur) var(--cp-ease);
 }
 
-.cp-rf-seg label + label span {
+.cp-rf-seg > :not(:first-child) span {
   border-left: 1px solid var(--border-subtle);
 }
 
@@ -3114,16 +3103,6 @@
 
 .cp-rf-seg label.on:focus-within span {
   box-shadow: inset 0 0 0 2px var(--surface-page);
-}
-
-.cp-rf-seg-ends {
-  flex: none;
-  display: flex;
-  justify-content: space-between;
-  width: 16rem;
-  margin-bottom: -4px;
-  font-size: var(--cp-fs-xs);
-  color: var(--text-subtle);
 }
 
 .cp-body .cp-rf textarea {
