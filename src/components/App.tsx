@@ -54,6 +54,9 @@ const DiscussionMain = lazy(
   () => import("./views/BulletinsDiscussions/DiscussionMain")
 );
 const AdminMain = lazy(() => import("./views/Admin/AdminMain"));
+const CoursesPreview = lazy(
+  () => import("./views/CoursesPreview/CoursesPreview")
+);
 
 const BulletinsPathRedirect = () => {
   const location = useLocation();
@@ -216,6 +219,14 @@ const App = () => {
             }
           />
           <Route path="schedulecourses" element={<Scheduler />} />
+          <Route
+            path="courses-preview/*"
+            element={
+              <RequireScope token={apiToken} name="courses">
+                <CoursesPreview />
+              </RequireScope>
+            }
+          />
           <Route path="dining/*" element={<DiningMain />} />
           <Route
             path="admin/*"

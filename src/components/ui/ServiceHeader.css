@@ -13,6 +13,8 @@ button.wso-service-header__tab {
   margin: 0;
   display: inline;
   line-height: inherit;
+  min-width: 0;
+  vertical-align: baseline;
 }
 
 button.wso-service-header__tab:active {

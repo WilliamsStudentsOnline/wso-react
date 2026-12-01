@@ -23,6 +23,7 @@ const routePermissions: Record<string, RoutePermission> = {
     tokenLevel: 3,
   },
   bulletins: { scopes: [scopes.ScopeBulletin, scopes.ScopeUsers] },
+  courses: { tokenLevel: 3 },
   "bulletins.edit": {
     scopes: [scopes.ScopeBulletin, scopes.ScopeUsers],
     tokenLevel: 3,

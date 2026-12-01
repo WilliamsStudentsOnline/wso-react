@@ -109,7 +109,7 @@ const Nav = () => {
     if (currUser?.type === userTypeStudent) {
       return (
         <li>
-          <Link to="factrak">Factrak</Link>
+          <Link to="/courses-preview">Factrak</Link>
         </li>
       );
     }
@@ -228,9 +228,6 @@ const Nav = () => {
               <Link to="facebook">Facebook</Link>
             </li>
             {renderFactrakSlot()}
-            <li>
-              <Link to="schedulecourses">Course Scheduler</Link>
-            </li>
             <li
               className={`dropdown${openDropdown === "more" ? " open" : ""}`}
               onMouseLeave={() =>
