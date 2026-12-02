@@ -13,7 +13,7 @@ const FACTRAK_SCOPES = {
     scopes.ScopeFactrakFull,
     scopes.ScopeFactrakAdmin,
   ],
-  full: [scopes.ScopeFactrakFull, scopes.ScopeFactrakAdmin],
+  full: [scopes.ScopeFactrakFull],
 };
 
 export const useFactrakAccess = (

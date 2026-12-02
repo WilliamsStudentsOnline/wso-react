@@ -34,6 +34,7 @@ import RatingStrips, { stripQuestions } from "./RatingStrips";
 import { useScrollMemory } from "./PageMemory";
 import { isForbidden } from "./apiErrors";
 import { useLiveEffect, useStickyHeight } from "./hooks";
+import { useFactrakAccess } from "./reviewUtils";
 
 export const professorFlag = (p: {
   atWilliams?: boolean;
@@ -83,6 +84,7 @@ const ProfessorPage = ({
   onDepartment,
 }: ProfessorPageProps) => {
   const wso = useAppSelector(getWSO);
+  const fullAccess = useFactrakAccess("full");
   useScrollMemory(profID);
 
   const [prof, setProf] = useState<CoursesProfessorResponse | null>(null);
@@ -165,6 +167,10 @@ const ProfessorPage = ({
 
   useLiveEffect(
     (live) => {
+      if (!fullAccess) {
+        setRatingsState("forbidden");
+        return;
+      }
       if (ratingsFor.current !== profID) {
         ratingsFor.current = profID;
         setRatings(undefined);
@@ -184,7 +190,7 @@ const ProfessorPage = ({
         })
         .then(() => live() && setRatingsBusy(false));
     },
-    [wso, profID, crseID]
+    [wso, profID, crseID, fullAccess]
   );
 
   useLiveEffect(
