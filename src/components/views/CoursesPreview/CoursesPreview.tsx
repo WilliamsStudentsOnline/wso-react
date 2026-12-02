@@ -29,6 +29,7 @@ import Combobox from "./Combobox";
 import TermHeader, { ALL_TERMS } from "./TermHeader";
 import MyCoursesView from "./MyCoursesView";
 import MyReviews from "./MyReviews";
+import FactrakPolicy from "./FactrakPolicy";
 import {
   MyCoursesContext,
   termOf,
@@ -265,7 +266,7 @@ const ChipGroup = <T extends string | number>({
   </div>
 );
 
-const CoursesPreview = () => {
+const CoursesPreview = ({ policy = false }: { policy?: boolean }) => {
   const wso = useAppSelector(getWSO);
   const [mode, setMode] = useSessionChoice<Mode>(MODE_KEY, MODES, "browse");
   const [error, setError] = useState<string | null>(null);
@@ -707,7 +708,7 @@ const CoursesPreview = () => {
   const moreCount = advancedFilterCount(filters);
 
   const switchMode = (next: Mode) => {
-    if (onPage) navigate(coursesPath);
+    if (onPage || policy) navigate(coursesPath);
     setMode(next);
     rows.close();
     if (next !== mode) scrollPageTo(0);
@@ -924,29 +925,36 @@ const CoursesPreview = () => {
               type: "button",
               id: "browse",
               label: "Catalog",
-              active: mode === "browse",
+              active: !policy && mode === "browse",
               onClick: () => switchMode("browse"),
             },
             {
               type: "button",
               id: "departments",
               label: "Departments",
-              active: mode === "departments",
+              active: !policy && mode === "departments",
               onClick: () => switchMode("departments"),
             },
             {
               type: "button",
               id: "mine",
               label: "Your courses",
-              active: mode === "mine",
+              active: !policy && mode === "mine",
               onClick: () => switchMode("mine"),
             },
             {
               type: "button",
               id: "reviews",
               label: "Your reviews",
-              active: mode === "reviews",
+              active: !policy && mode === "reviews",
               onClick: () => switchMode("reviews"),
+            },
+            {
+              type: "button",
+              id: "policy",
+              label: "Policy",
+              active: policy,
+              onClick: () => navigate(`${coursesPath}/policy`),
             },
           ]}
         />
@@ -986,7 +994,8 @@ const CoursesPreview = () => {
               />
             </div>
           )}
-          <div className="cp-body" hidden={onPage}>
+          {policy && <FactrakPolicy />}
+          <div className="cp-body" hidden={onPage || policy}>
             {error && (
               <p className="cp-error" role="alert">
                 {error}{" "}
@@ -1445,14 +1454,18 @@ const CoursesPreview = () => {
 const loadMotionFeatures = () =>
   import("./motionFeatures").then((mod) => mod.default);
 
-const CoursesPreviewWithMyCourses = () => {
+const CoursesPreviewWithMyCourses = ({
+  policy = false,
+}: {
+  policy?: boolean;
+}) => {
   const wso = useAppSelector(getWSO);
   const myCourses = useMyCoursesState(wso);
   return (
     <MotionConfig reducedMotion="user">
       <LazyMotion features={loadMotionFeatures} strict>
         <MyCoursesContext.Provider value={myCourses}>
-          <CoursesPreview />
+          <CoursesPreview policy={policy} />
         </MyCoursesContext.Provider>
       </LazyMotion>
     </MotionConfig>
