@@ -213,21 +213,11 @@ const ProfessorPage = ({
             (i) => i.userID && ids.add(i.userID)
           );
           ids.delete(profID);
-          if (ids.size > 0) {
-            setClassStats({ crseID, stats: statsRes.data });
-            return undefined;
-          }
-          // sole professor: compare the course with its department instead
-          return wso.coursesService
-            .getCatalogCourseStats(crseID, {})
-            .then((res) => {
-              if (live())
-                setClassStats({
-                  crseID,
-                  stats: res.data,
-                  soleProfessor: true,
-                });
-            });
+          setClassStats({
+            crseID,
+            stats: statsRes.data,
+            soleProfessor: ids.size === 0,
+          });
         })
         .catch(() => live() && setClassStats({ crseID }));
     },
@@ -286,21 +276,12 @@ const ProfessorPage = ({
   let stripStats: CoursesProfessorStatsResponse | undefined = stats;
   if (crseID) {
     if (classPending || !classStats) stripStats = shownStats.current;
-    else stripStats = classStats.stats;
+    else stripStats = classStats.soleProfessor ? undefined : classStats.stats;
   }
   if (!classPending) shownStats.current = stripStats;
   const showStrips =
     ratingsState === "ok" && stripQuestions(stripStats).length > 0;
   const statsDept = ((stats && stats.department) || "").trim();
-  const soleCourse =
-    !!crseID && !classPending && !!classStats && !!classStats.soleProfessor;
-  const courseDept = (
-    (soleCourse &&
-      classStats &&
-      classStats.stats &&
-      classStats.stats.department) ||
-    ""
-  ).trim();
   const flag = prof ? professorFlag(prof) : "";
   const deptName = ((prof && prof.department) || "").trim();
   const deptArea = areas.find(
@@ -429,17 +410,11 @@ const ProfessorPage = ({
                 >
                   <RatingStrips
                     stats={stripStats}
-                    name={
-                      soleCourse
-                        ? pickedLabel || "this course"
-                        : (prof && prof.name) || ""
-                    }
+                    name={(prof && prof.name) || ""}
                     peers={
-                      soleCourse
-                        ? `other ${courseDept ? `${courseDept} ` : ""}courses`
-                        : crseID
-                          ? `other professors teaching ${pickedLabel || "this course"}`
-                          : `other ${statsDept ? `${statsDept} ` : ""}professors`
+                      crseID
+                        ? `other professors teaching ${pickedLabel || "this course"}`
+                        : `other ${statsDept ? `${statsDept} ` : ""}professors`
                     }
                   />
                 </div>
