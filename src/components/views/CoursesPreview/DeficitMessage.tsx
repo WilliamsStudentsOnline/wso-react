@@ -1,6 +1,7 @@
 // React imports
 import React, { useState } from "react";
 import { useLiveEffect } from "./hooks";
+import { Link } from "react-router";
 import { useAppSelector } from "../../../lib/store";
 import { getWSO } from "../../../lib/authSlice";
 import { User } from "../../../lib/types";
@@ -26,7 +27,7 @@ const ExemptionRequest = () => {
     [wso]
   );
 
-  if (sent) return <p>Exemption requested. A moderator will review it.</p>;
+  if (sent) return <p>Exemption requested.</p>;
 
   if (!open) {
     return (
@@ -112,8 +113,10 @@ const DeficitMessage = ({ currUser }: { currUser: User | null }) => {
             make the blur go away!`}
         </strong>
         <br />
-        To write a review, open a professor&apos;s page and click Review this
-        professor, or review a course from Your courses.
+        To write a review, open a professor&apos;s page and click{" "}
+        <em>Review this professor</em>, or review a course from{" "}
+        <em>Your courses</em>.{" "}
+        <Link to="/factrak/policy">See the Factrak policy</Link>
         <br />
         <ExemptionRequest />
         <br />
