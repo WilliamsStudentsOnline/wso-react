@@ -58,9 +58,9 @@ import {
   QFR_LABEL,
   WRITING_LABEL,
   pageScroller,
-  loadLocal,
+  loadSession,
   plural,
-  saveLocal,
+  saveSession,
   savedStrm,
   setCurrentStrm,
   scrollPageTo,
@@ -98,7 +98,7 @@ const initialStrm = (): number | null => {
   const param = new URLSearchParams(window.location.search).get("term");
   if (param === "all") return ALL_TERMS;
   if (Number(param)) return Number(param);
-  const saved = loadLocal(STRM_KEY);
+  const saved = loadSession(STRM_KEY);
   if (saved === "0") return ALL_TERMS;
   return Number(saved) || null;
 };
@@ -360,7 +360,7 @@ const CoursesPreview = () => {
         setCurrentStrm((list.find((t) => t.current) || {}).strm);
         const current = currentTerm(list);
         const fromUrl = termFromParam(termParamRef.current, list);
-        const saved = savedStrm(STRM_KEY, list, true, loadLocal);
+        const saved = savedStrm(STRM_KEY, list, true);
         if (fromUrl !== null) setStrm(fromUrl);
         else if (saved !== null) setStrm(saved);
         else if (current && current.strm) setStrm(current.strm);
@@ -775,7 +775,7 @@ const CoursesPreview = () => {
       onChange={(next) => {
         rows.close();
         setStrm(next);
-        saveLocal(STRM_KEY, String(next));
+        saveSession(STRM_KEY, String(next));
         const params = new URLSearchParams(urlParams);
         params.set("term", next === ALL_TERMS ? "all" : String(next));
         setUrlParams(params, { replace: true });

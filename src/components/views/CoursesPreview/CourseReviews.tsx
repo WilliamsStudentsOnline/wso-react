@@ -3,18 +3,11 @@ import {
   CoursesCourseStatsResponse,
   CoursesInstructorResponse,
   ModelsFactrakSurvey,
-  ModelsFactrakSurveyAvgRatings,
 } from "wso-api-client/lib/services/types";
 import { useAppSelector } from "../../../lib/store";
 import { getWSO } from "../../../lib/authSlice";
-import TextRatings from "./TextRatings";
-import {
-  hasRatings,
-  postedDate,
-  professorPath,
-  reviewTerm,
-} from "./courseUtils";
-import { StripsSkeleton, TextSkeleton } from "./Skeletons";
+import { postedDate, professorPath, reviewTerm } from "./courseUtils";
+import { StripsSkeleton } from "./Skeletons";
 import RatingStrips, { stripQuestions } from "./RatingStrips";
 import ReviewCard, { AgreeButtons, FlagButton } from "./ReviewCard";
 import { useLiveEffect } from "./hooks";
@@ -69,26 +62,11 @@ const CourseReviews = ({
   );
   const [ratingsBusy, setRatingsBusy] = useState(false);
   const [ratingsProf, setRatingsProf] = useState(0);
-  const [soleRatings, setSoleRatings] =
-    useState<ModelsFactrakSurveyAvgRatings>();
   const ratingsCourse = useRef(crseID);
 
   const statsProf = professors.length > 1 ? professorID : 0;
-  const soleProf = professors.length === 1 ? professors[0].userID || 0 : 0;
   useLiveEffect(
     (live) => {
-      if (soleProf) {
-        setRatingsState("loading");
-        wso.coursesService
-          .getCourseProfessorRatings(soleProf, { crseID })
-          .then((res) => {
-            if (!live()) return;
-            setSoleRatings(res.data);
-            setRatingsState("ok");
-          })
-          .catch(() => live() && setRatingsState("error"));
-        return;
-      }
       if (ratingsCourse.current !== crseID) {
         ratingsCourse.current = crseID;
         setRatings(undefined);
@@ -108,7 +86,7 @@ const CourseReviews = ({
         .catch(() => live() && setRatingsState("error"))
         .then(() => live() && setRatingsBusy(false));
     },
-    [wso, crseID, statsProf, soleProf]
+    [wso, crseID, statsProf]
   );
 
   const fetchPage = useCallback(
@@ -164,23 +142,7 @@ const CourseReviews = ({
         <ReviewsUnavailable status={status} />
       ) : (
         <>
-          <MyReviewSection reviews={mine} titleOf="professor" />
-          {soleProf > 0 &&
-            (ratingsState === "loading" ||
-              (ratingsState === "ok" && hasRatings(soleRatings))) && (
-              <div className="cp-cat-section">
-                <h4>Survey summary</h4>
-                {ratingsState === "loading" ? (
-                  <TextSkeleton lines={6} />
-                ) : (
-                  <div className="cp-legacy-ratings">
-                    <TextRatings ratings={soleRatings} />
-                  </div>
-                )}
-              </div>
-            )}
-          {!soleProf &&
-            ratingsState !== "error" &&
+          {ratingsState !== "error" &&
             (ratingsState === "loading" ||
               stripQuestions(ratings).length > 0) && (
               <div className="cp-cat-section">
@@ -202,6 +164,7 @@ const CourseReviews = ({
                 )}
               </div>
             )}
+          <MyReviewSection reviews={mine} titleOf="professor" />
           <div className="cp-cat-section">
             <h4>Reviews</h4>
             <ReviewFeed
