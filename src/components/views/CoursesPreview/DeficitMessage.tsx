@@ -1,8 +1,9 @@
 // React imports
 import React, { useState } from "react";
+import { useLiveEffect } from "./hooks";
+import { Link } from "react-router";
 import { useAppSelector } from "../../../lib/store";
-import { getAPIToken, getWSO } from "../../../lib/authSlice";
-import { containsOneOfScopes, scopes } from "../../../lib/general";
+import { getWSO } from "../../../lib/authSlice";
 import { User } from "../../../lib/types";
 
 const ERROR_ALREADY_REQUESTED = 1560;
@@ -16,7 +17,17 @@ const ExemptionRequest = () => {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
-  if (sent) return <p>Request sent.</p>;
+  useLiveEffect(
+    (live) => {
+      wso.factrakService
+        .getCurrentDeficitExemption()
+        .then((res) => live() && setSent(!!(res.data && res.data.requested)))
+        .catch(() => undefined);
+    },
+    [wso]
+  );
+
+  if (sent) return <p>Exemption requested.</p>;
 
   if (!open) {
     return (
@@ -38,7 +49,7 @@ const ExemptionRequest = () => {
     } catch (e) {
       const code = (e as { errorCode?: number })?.errorCode;
       if (code === ERROR_ALREADY_REQUESTED) {
-        setError("You already have a request for this semester.");
+        setSent(true);
       } else if (code === ERROR_INVALID_REASON) {
         setError("Please give a reason (up to 1000 characters).");
       } else {
@@ -90,10 +101,7 @@ const ExemptionRequest = () => {
 
 // Generates the factrak survey deficit message if necessary
 const DeficitMessage = ({ currUser }: { currUser: User | null }) => {
-  const token = useAppSelector(getAPIToken);
-  const admin = containsOneOfScopes(token, [scopes.ScopeFactrakAdmin]);
   if (
-    !admin &&
     currUser &&
     currUser.factrakSurveyDeficit &&
     currUser.factrakSurveyDeficit > 0
@@ -105,8 +113,10 @@ const DeficitMessage = ({ currUser }: { currUser: User | null }) => {
             make the blur go away!`}
         </strong>
         <br />
-        To write a review, open a professor&apos;s page and click Review this
-        professor, or review a course from Your courses.
+        To write a review, open a professor&apos;s page and click{" "}
+        <em>Review this professor</em>, or review a course from{" "}
+        <em>Your courses</em>.{" "}
+        <Link to="/factrak/policy">See the Factrak policy</Link>
         <br />
         <ExemptionRequest />
         <br />

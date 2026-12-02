@@ -1,5 +1,4 @@
 import React, { ReactNode, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { ModelsFactrakSurvey } from "wso-api-client/lib/services/types";
 import { isForbidden } from "./apiErrors";
 import { plural } from "./courseUtils";
@@ -94,13 +93,7 @@ export const BlurredReviews = () => (
 
 export const ReviewsUnavailable = ({ status }: { status: Feed["status"] }) =>
   status === "forbidden" ? (
-    <>
-      <p className="cp-placeholder">
-        Factrak access needed to read reviews.{" "}
-        <Link to="/factrak/policy">See the Factrak policy</Link>
-      </p>
-      <BlurredReviews />
-    </>
+    <BlurredReviews />
   ) : (
     <p className="cp-placeholder">Couldn&apos;t load reviews.</p>
   );

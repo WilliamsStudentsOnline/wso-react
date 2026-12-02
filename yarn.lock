@@ -3942,9 +3942,9 @@ wsl-utils@^1.0.0:
     is-wsl "^3.1.0"
     powershell-utils "^0.2.0"
 
-"wso-api-client@git+https://github.com/WilliamsStudentsOnline/wso-api-client.git#v2026.12.01-2":
+"wso-api-client@git+https://github.com/WilliamsStudentsOnline/wso-api-client.git#v2026.12.01-3":
   version "24.11.10"
-  resolved "git+https://github.com/WilliamsStudentsOnline/wso-api-client.git#0a8464c3e07ed004a389cbde048bafa81f779294"
+  resolved "git+https://github.com/WilliamsStudentsOnline/wso-api-client.git#65a9fd75e0c475afcf1b0f25058438cf8bab9dfe"
   dependencies:
     axios "^1.21.1"
     jwt-decode "^3.1.2"

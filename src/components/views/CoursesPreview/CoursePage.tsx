@@ -15,7 +15,7 @@ import {
   CoursesTermResponse,
 } from "wso-api-client/lib/services/types";
 import { useAppSelector } from "../../../lib/store";
-import { getWSO } from "../../../lib/authSlice";
+import { getCurrUser, getWSO } from "../../../lib/authSlice";
 import {
   AttributeNames,
   attributeLabel,
@@ -53,7 +53,9 @@ import TermHeader from "./TermHeader";
 import { useMyCourses } from "./MyCourses";
 import { useRemembered, useScrollMemory } from "./PageMemory";
 import useCourseActions from "./CourseActions";
-import { NO_FACTRAK, useFactrakAccess } from "./reviewUtils";
+import { useFactrakAccess } from "./reviewUtils";
+import DeficitMessage from "./DeficitMessage";
+import { ReviewsUnavailable } from "./useReviewFeed";
 import { useLiveEffect, useStickyHeight } from "./hooks";
 
 type Tab = "reviews" | "details" | "related";
@@ -80,10 +82,8 @@ type CoursePageProps = {
 const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
   const wso = useAppSelector(getWSO);
   const factrakAccess = useFactrakAccess("full");
-  const [tab, setTab] = useRemembered<Tab>(
-    "tab",
-    factrakAccess ? "reviews" : "details"
-  );
+  const currUser = useAppSelector(getCurrUser);
+  const [tab, setTab] = useRemembered<Tab>("tab", "reviews");
   const location = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(location.search);
@@ -177,10 +177,6 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
   useEffect(() => {
     setReviewProf(profParam);
   }, [crseID, profParam]);
-
-  useEffect(() => {
-    if (!factrakAccess) setTab("details");
-  }, [factrakAccess]);
 
   const professors = useMemo(() => {
     const byID = new Map<number, CoursesInstructorResponse>();
@@ -280,15 +276,7 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
 
             <TabBar
               label="Course sections"
-              tabs={TABS.map(([key, label]) => {
-                const disabled = key === "reviews" && !factrakAccess;
-                return {
-                  key,
-                  label,
-                  disabled,
-                  tip: disabled ? NO_FACTRAK : undefined,
-                };
-              })}
+              tabs={TABS.map(([key, label]) => ({ key, label }))}
               active={tab}
               onChange={chooseTab}
               idPrefix="cp-tab"
@@ -305,7 +293,7 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
             aria-labelledby="cp-tab-reviews"
             hidden={tab !== "reviews"}
           >
-            {factrakAccess && (
+            {factrakAccess ? (
               <CourseReviews
                 crseID={crseID}
                 professors={professors}
@@ -313,6 +301,13 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
                 onProfessorChange={setReviewProf}
                 onLoaded={reviewsLoaded}
               />
+            ) : (
+              <div className="cp-reviews cp-cat-section">
+                <div className="cp-deficit">
+                  <DeficitMessage currUser={currUser} />
+                </div>
+                <ReviewsUnavailable status="forbidden" />
+              </div>
             )}
           </div>
           <div
