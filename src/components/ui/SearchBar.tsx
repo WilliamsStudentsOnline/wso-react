@@ -8,7 +8,6 @@ export type SearchBarProps = {
   placeholder?: string;
   id?: string;
   submitLabel?: string;
-  // for filter-as-you-type pages; Enter still submits
   hideSubmit?: boolean;
   actions?: ReactNode;
   children?: ReactNode;

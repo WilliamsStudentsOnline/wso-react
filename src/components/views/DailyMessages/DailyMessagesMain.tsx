@@ -5,7 +5,7 @@ import dayjs from "dayjs";
 import DatePicker from "react-date-picker";
 import "react-date-picker/dist/DatePicker.css";
 import "react-calendar/dist/Calendar.css";
-// after react-date-picker so the theme overrides win
+// must follow react-date-picker css
 import "../../stylesheets/DatePicker.css";
 import "../BulletinsDiscussions/BoardFeed.css";
 import "../../stylesheets/DailyMessages.css";
@@ -69,7 +69,7 @@ const MessageRow = ({
   const textRef = useRef<HTMLDivElement>(null);
   const [fullHeight, setFullHeight] = useState<number | null>(null);
 
-  // max-height needs a real number to animate between collapsed and open
+  // max-height can't animate to auto
   useLayoutEffect(() => {
     if (open && textRef.current) setFullHeight(textRef.current.scrollHeight);
   }, [open, m.body]);
@@ -137,7 +137,7 @@ const DailyMessagesMain = () => {
 
   const [query, setQuery] = useState("");
   const currUser = useAppSelector(getCurrUser);
-  // null until the user picks, so the default follows login state
+  // null until user picks
   const [audienceChoice, setAudience] = useState<Filters["audience"] | null>(
     null
   );

@@ -13,7 +13,7 @@
   margin: 0;
 }
 
-/* copies Factrak's filter fields (.cp-field and its selects) */
+/* Factrak .cp-field */
 .dm-field {
   flex: none;
   display: flex;
@@ -155,7 +155,7 @@
   }
 }
 
-/* mirrors Factrak's semester switcher (.cp-term) */
+/* Factrak .cp-term */
 .dm-date {
   display: grid;
   grid-template-columns: 2.75rem 2.75rem 15rem 2.75rem 2.75rem;
@@ -254,7 +254,7 @@
   cursor: default;
 }
 
-/* only the calendar popup is shown; the label above opens it */
+/* calendar popup only */
 .dm-date-picker.react-date-picker {
   position: absolute;
   left: 50%;

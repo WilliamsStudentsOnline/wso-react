@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => ({
       // fetch JSONs from prod
       "/dining.json": prodProxy,
       "/library.json": prodProxy,
-      // daily messages job only runs on wso-dev for now
+      // job only on wso-dev for now
       "/mobile/daily_messages": {
         ...apiProxy,
         target: "https://wso-dev.williams.edu",

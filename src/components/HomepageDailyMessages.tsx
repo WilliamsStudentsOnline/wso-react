@@ -16,7 +16,7 @@ import {
 } from "./views/DailyMessages/dailyMessagesData";
 
 const HOME_LIMIT = 6;
-// weekends have no messages, so fall back to the last day that had some
+// skip empty days (e.g. weekends)
 const LOOKBACK_DAYS = 3;
 
 const KINDS: { value: Filters["kind"]; label: string }[] = [
@@ -72,7 +72,7 @@ const HomepageDailyMessages = () => {
   const all = (day?.categories ?? []).flatMap((c) =>
     c.messages.filter((m) => matches(m, filters))
   );
-  // stable partition: today's events first, by start time, then the rest
+  // today's events first
   const messages = [
     ...all
       .filter(isToday)
@@ -132,7 +132,7 @@ const HomepageDailyMessages = () => {
                     </Link>
                   </div>
                 </div>
-                {/* always rendered so rows match Bulletin's height */}
+                {/* match Bulletin row height */}
                 <span className="board-table-date">
                   {eventTime(m) || "\u00a0"}
                 </span>

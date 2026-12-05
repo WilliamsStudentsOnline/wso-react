@@ -57,7 +57,7 @@ export const fetchDay = (date: string): Promise<DayResult> => {
 
 export const weekOf = (date: string): string[] => {
   const d = dayjs(date);
-  // Monday-first week
+  // monday start
   const monday = d.subtract((d.day() + 6) % 7, "day");
   return Array.from({ length: 7 }, (_, i) =>
     monday.add(i, "day").format("YYYY-MM-DD")
@@ -76,7 +76,6 @@ export const useWeek = (dates: string[]) => {
     const today = todayISO();
     const wanted = dates.filter((d) => d <= today);
     setError(null);
-    // one batched update so the strip and list settle together
     Promise.allSettled(wanted.map(fetchDay)).then((results) => {
       if (!live) return;
       const next: Record<string, DayResult> = {};

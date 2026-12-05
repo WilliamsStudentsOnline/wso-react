@@ -953,7 +953,7 @@ input[type="submit"] {
   }
 }
 
-/* match BulletinBox, whose "+ New post" pill and type label set its row heights */
+/* match BulletinBox heights */
 .home-daily-messages .board-table-header .board-tabs {
   min-height: calc(0.9rem * 1.5 + 0.3rem + 2px);
 }
