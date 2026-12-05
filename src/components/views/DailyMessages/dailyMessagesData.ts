@@ -27,6 +27,7 @@ export type DailyMessage = {
   author: { name: string; email: string; department: string };
   departments: { slug: string; name: string }[];
   organizations: string;
+  category?: string;
   event: DailyMessageEvent | null;
 };
 
@@ -39,7 +40,64 @@ export type DailyMessagesDay = {
 // null = no file for that day
 export type DayResult = DailyMessagesDay | null;
 
+export type EventsDay = {
+  date: string;
+  updateTime: string;
+  events: DailyMessage[];
+};
+
+const OTHER_EVENTS = "Other events";
+
 const cache = new Map<string, Promise<DayResult>>();
+const eventsCache = new Map<string, Promise<EventsDay | null>>();
+
+export const fetchEvents = (date: string): Promise<EventsDay | null> => {
+  let p = eventsCache.get(date);
+  if (!p) {
+    p = fetch(`/mobile/events/${date}.json`).then((res) => {
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json() as Promise<EventsDay>;
+    });
+    p.catch(() => eventsCache.delete(date));
+    eventsCache.set(date, p);
+  }
+  return p;
+};
+
+// daily message copy wins over the events feed copy
+export const foldEvents = (
+  day: DayResult,
+  events: EventsDay | null
+): DayResult => {
+  if (!events || events.events.length === 0) return day;
+  const seen = new Set(
+    (day?.categories ?? []).flatMap((c) => c.messages.map((m) => m.id))
+  );
+  const categories = (day?.categories ?? []).map((c) => ({
+    name: c.name,
+    messages: [...c.messages],
+  }));
+  const extras = events.events
+    .filter((e) => !seen.has(e.id))
+    .sort((a, b) => (a.event?.start ?? "").localeCompare(b.event?.start ?? ""));
+  extras.forEach((e) => {
+    const name = e.category || OTHER_EVENTS;
+    let group = categories.find((c) => c.name === name);
+    if (!group) {
+      group = { name, messages: [] };
+      categories.push(group);
+    }
+    group.messages.push(e);
+  });
+  const other = categories.findIndex((c) => c.name === OTHER_EVENTS);
+  if (other >= 0) categories.push(...categories.splice(other, 1));
+  return {
+    date: day?.date ?? events.date,
+    updateTime: day?.updateTime ?? events.updateTime,
+    categories,
+  };
+};
 
 export const fetchDay = (date: string): Promise<DayResult> => {
   let p = cache.get(date);
@@ -54,6 +112,11 @@ export const fetchDay = (date: string): Promise<DayResult> => {
   }
   return p;
 };
+
+const fetchFolded = (date: string): Promise<DayResult> =>
+  Promise.all([fetchDay(date), fetchEvents(date).catch(() => null)]).then(
+    ([day, events]) => foldEvents(day, events)
+  );
 
 export const weekOf = (date: string): string[] => {
   const d = dayjs(date);
@@ -76,7 +139,7 @@ export const useWeek = (dates: string[]) => {
     const today = todayISO();
     const wanted = dates.filter((d) => d <= today);
     setError(null);
-    Promise.allSettled(wanted.map(fetchDay)).then((results) => {
+    Promise.allSettled(wanted.map(fetchFolded)).then((results) => {
       if (!live) return;
       const next: Record<string, DayResult> = {};
       let failed = false;
