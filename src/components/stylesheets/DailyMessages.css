@@ -303,8 +303,10 @@
 .dm-icons a {
   display: inline-flex;
   color: var(--text-muted);
-  font-size: 1.2rem;
-  line-height: 1;
+}
+
+.dm-icons .material-icons {
+  font-size: 1.15rem;
 }
 
 .dm-icons a:hover {
@@ -338,6 +340,16 @@
 .dm-text ol {
   margin: 0 0 0.6rem 1.25rem;
   padding: 0;
+}
+
+.dm-text li {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.dm-text li > ul,
+.dm-text li > ol {
+  margin-bottom: 0;
 }
 
 .dm-text ul {

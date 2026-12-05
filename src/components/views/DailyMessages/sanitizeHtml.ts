@@ -74,16 +74,23 @@ const clean = (node: Node, doc: Document) => {
   });
 };
 
-// upstream is raw post_content: blank lines separate paragraphs, no <p>
+const BLOCK = /<\/?(p|ul|ol|li|div|blockquote|h[1-6])\b/i;
+
+// raw post_content may lack <p> tags
 export const sanitizeHtml = (html: string): string => {
   const wrapped = html
     .trim()
     .split(/\r?\n\s*\r?\n/)
-    .map((p) => `<p>${p.replace(/\r?\n/g, "<br>")}</p>`)
+    .map((chunk) =>
+      BLOCK.test(chunk) ? chunk : `<p>${chunk.replace(/\r?\n/g, "<br>")}</p>`
+    )
     .join("");
   const doc = new DOMParser().parseFromString(wrapped, "text/html");
   clean(doc.body, doc);
   doc.body.querySelectorAll("body > br").forEach((br) => br.remove());
+  doc.body
+    .querySelectorAll("li > p")
+    .forEach((p) => p.replaceWith(...Array.from(p.childNodes)));
   doc.body.querySelectorAll("p").forEach((p) => {
     while (p.firstChild?.nodeName === "BR") p.firstChild.remove();
     while (p.lastChild?.nodeName === "BR") p.lastChild.remove();

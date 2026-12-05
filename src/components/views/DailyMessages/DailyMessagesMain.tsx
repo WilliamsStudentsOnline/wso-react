@@ -10,7 +10,6 @@ import "../../stylesheets/DatePicker.css";
 import "../BulletinsDiscussions/BoardFeed.css";
 import "../../stylesheets/DailyMessages.css";
 import { ContentPane, Line, SearchBar, ServiceHeader } from "../../ui";
-import { MdConfirmationNumber, MdEvent, MdLink } from "react-icons/md";
 import { useAppSelector } from "../../../lib/store";
 import { sanitizeHtml } from "./sanitizeHtml";
 import { getCurrUser } from "../../../lib/authSlice";
@@ -135,7 +134,9 @@ const MessageRow = ({
               title="Tickets"
               aria-label="Tickets"
             >
-              <MdConfirmationNumber aria-hidden />
+              <i className="material-icons" aria-hidden>
+                confirmation_number
+              </i>
             </a>
           )}
           {m.moreUrl && (
@@ -146,7 +147,9 @@ const MessageRow = ({
               title="More info"
               aria-label="More info"
             >
-              <MdLink aria-hidden />
+              <i className="material-icons" aria-hidden>
+                open_in_new
+              </i>
             </a>
           )}
           {m.url && (
@@ -157,7 +160,9 @@ const MessageRow = ({
               title="Williams calendar"
               aria-label="Williams calendar"
             >
-              <MdEvent aria-hidden />
+              <i className="material-icons" aria-hidden>
+                event
+              </i>
             </a>
           )}
         </span>
