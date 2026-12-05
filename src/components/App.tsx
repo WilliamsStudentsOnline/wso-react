@@ -43,6 +43,9 @@ const FactrakRoutes = lazy(
 );
 const BooktrakMain = lazy(() => import("./views/Booktrak/BooktrakMain"));
 const DiningMain = lazy(() => import("./views/Dining/DiningMain"));
+const DailyMessagesCalendar = lazy(
+  () => import("./views/DailyMessages/DailyMessagesCalendar")
+);
 const DailyMessagesMain = lazy(
   () => import("./views/DailyMessages/DailyMessagesMain")
 );
@@ -224,6 +227,14 @@ const App = () => {
             element={<Navigate to="/factrak" replace />}
           />
           <Route path="dining/*" element={<DiningMain />} />
+          <Route
+            path="daily-messages/calendar/:month?"
+            element={<DailyMessagesCalendar />}
+          />
+          <Route
+            path="daily-messages/week/:date?"
+            element={<DailyMessagesCalendar mode="week" />}
+          />
           <Route path="daily-messages/:date?" element={<DailyMessagesMain />} />
           <Route
             path="admin/*"

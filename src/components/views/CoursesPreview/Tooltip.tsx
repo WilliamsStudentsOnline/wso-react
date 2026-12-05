@@ -17,7 +17,7 @@ const Bubble = ({
 }: {
   id: string;
   anchor: HTMLElement;
-  text: string;
+  text: React.ReactNode;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -55,7 +55,7 @@ const Tooltip = ({
   contents = false,
   children,
 }: {
-  text?: string;
+  text?: React.ReactNode;
   focusable?: boolean;
   contents?: boolean;
   children: React.ReactNode;
