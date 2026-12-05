@@ -349,7 +349,7 @@ const DailyMessagesCalendar = ({
                       key={e.id}
                       contents
                       focusable={false}
-                      text={tipFor(e)}
+                      text={picker.open ? undefined : tipFor(e)}
                     >
                       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
                       <span
