@@ -34,14 +34,14 @@ export const DailyMessagesHeader = ({
         {
           type: "button",
           id: "list",
-          label: "List",
+          label: "Day",
           active: view === "list",
           onClick: () => navigate("/daily-messages"),
         },
         {
           type: "button",
           id: "calendar",
-          label: "Calendar",
+          label: "Month",
           active: view === "calendar",
           onClick: () => navigate("/daily-messages/calendar"),
         },
@@ -59,7 +59,7 @@ const gridOf = (month: dayjs.Dayjs) => {
   );
 };
 
-type Cell = { messages: number; events: DailyMessage[] };
+type Cell = { events: DailyMessage[] };
 
 const useMonth = (dates: string[]) => {
   const key = dates.join(",");
@@ -98,7 +98,7 @@ const buildCells = (
   const cells: Record<string, Cell> = {};
   const seen: Record<string, Set<number>> = {};
   dates.forEach((d) => {
-    cells[d] = { messages: 0, events: [] };
+    cells[d] = { events: [] };
     seen[d] = new Set();
   });
   const addEvent = (m: DailyMessage) => {
@@ -112,7 +112,6 @@ const buildCells = (
     const messages = (data.days[d]?.categories ?? []).flatMap(
       (c) => c.messages
     );
-    cells[d].messages = messages.filter((m) => matches(m, filters)).length;
     messages.forEach(addEvent);
     (data.events[d]?.events ?? []).forEach((e) => {
       if (!e.event?.start || !matches(e, filters) || seen[d].has(e.id)) return;
@@ -143,8 +142,7 @@ const DailyMessagesCalendar = () => {
     null
   );
   const audience = audienceChoice ?? defaultAudience(currUser?.type);
-  const [kind, setKind] = useState<Filters["kind"]>("all");
-  const filters = { query: "", audience, kind };
+  const filters = { query: "", audience, kind: "all" as const };
   const cells = data ? buildCells(dates, data, filters) : null;
 
   const goMonth = (n: number) =>
@@ -194,34 +192,6 @@ const DailyMessagesCalendar = () => {
             </button>
           </div>
 
-          <div className="dm-controls dm-controls--end">
-            <label className="dm-field">
-              <span>Audience</span>
-              <select
-                value={audience}
-                onChange={(e) =>
-                  setAudience(e.target.value as Filters["audience"])
-                }
-              >
-                <option value="all">Everyone</option>
-                <option value="students">Students</option>
-                <option value="faculty">Faculty</option>
-                <option value="staff">Staff</option>
-              </select>
-            </label>
-            <label className="dm-field">
-              <span>Type</span>
-              <select
-                value={kind}
-                onChange={(e) => setKind(e.target.value as Filters["kind"])}
-              >
-                <option value="all">All</option>
-                <option value="events">Events</option>
-                <option value="announcements">Announcements</option>
-              </select>
-            </label>
-          </div>
-
           <div className="dm-cal" role="grid" aria-busy={!cells}>
             {WEEKDAYS.map((w) => (
               <div key={w} className="dm-cal-head" role="columnheader">
@@ -245,18 +215,11 @@ const DailyMessagesCalendar = () => {
                     .filter(Boolean)
                     .join(" ")}
                   aria-label={`${dayjs(d).format("dddd, MMMM D")}: ${
-                    cell
-                      ? `${cell.messages} messages, ${cell.events.length} events`
-                      : "loading"
+                    cell ? `${cell.events.length} events` : "loading"
                   }`}
-                  onClick={() => navigate(`/daily-messages/${d}`)}
+                  onClick={() => navigate(`/daily-messages/${d}?type=events`)}
                 >
-                  <span className="dm-cal-top">
-                    <span className="dm-cal-num">{dayjs(d).date()}</span>
-                    {cell && cell.messages > 0 && (
-                      <span className="dm-cal-count">{cell.messages}</span>
-                    )}
-                  </span>
+                  <span className="dm-cal-num">{dayjs(d).date()}</span>
                   {cell?.events.slice(0, MAX_CHIPS).map((e) => (
                     <span key={e.id} className="dm-cal-event">
                       <span className="dm-cal-time">
@@ -275,6 +238,23 @@ const DailyMessagesCalendar = () => {
                 </button>
               );
             })}
+          </div>
+
+          <div className="dm-controls dm-controls--end">
+            <label className="dm-field">
+              <span>Audience</span>
+              <select
+                value={audience}
+                onChange={(e) =>
+                  setAudience(e.target.value as Filters["audience"])
+                }
+              >
+                <option value="all">Everyone</option>
+                <option value="students">Students</option>
+                <option value="faculty">Faculty</option>
+                <option value="staff">Staff</option>
+              </select>
+            </label>
           </div>
         </section>
       </ContentPane>

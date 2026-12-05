@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import dayjs from "dayjs";
 
 import DatePicker from "react-date-picker";
@@ -204,7 +204,10 @@ const DailyMessagesMain = () => {
     null
   );
   const audience = audienceChoice ?? defaultAudience(currUser?.type);
-  const [kind, setKind] = useState<Filters["kind"]>("all");
+  const [searchParams] = useSearchParams();
+  const [kind, setKind] = useState<Filters["kind"]>(
+    KINDS.find((k) => k.value === searchParams.get("type"))?.value ?? "all"
+  );
   const [openIds, setOpenIds] = useState<Set<number>>(new Set());
 
   const base = { query, audience, kind };
@@ -374,6 +377,19 @@ const DailyMessagesMain = () => {
               placeholder="Search titles, senders, places"
             />
             <label className="dm-field">
+              <span className="dm-field-label">Type</span>
+              <select
+                value={kind}
+                onChange={(e) => setKind(e.target.value as Filters["kind"])}
+              >
+                {KINDS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="dm-field">
               <span className="dm-field-label">Audience</span>
               <select
                 value={audience}
@@ -382,19 +398,6 @@ const DailyMessagesMain = () => {
                 }
               >
                 {AUDIENCES.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="dm-field">
-              <span className="dm-field-label">Type</span>
-              <select
-                value={kind}
-                onChange={(e) => setKind(e.target.value as Filters["kind"])}
-              >
-                {KINDS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>

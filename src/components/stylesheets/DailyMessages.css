@@ -391,7 +391,7 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   border-top: 1px solid var(--border-divider);
   border-left: 1px solid var(--border-divider);
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
 }
 
 .dm-cal-head {
@@ -435,12 +435,6 @@
   color: var(--text-subtle);
 }
 
-.dm-cal-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
 .dm-cal-num {
   font-size: 0.95rem;
   font-weight: 600;
@@ -456,15 +450,6 @@
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
-}
-
-.dm-cal-count {
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  background: var(--brand-tint-strong);
-  color: var(--brand-deep);
-  font-size: 0.75rem;
-  line-height: 1.4;
 }
 
 .dm-cal-event {
