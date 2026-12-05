@@ -9,7 +9,8 @@ import "react-calendar/dist/Calendar.css";
 import "../../stylesheets/DatePicker.css";
 import "../BulletinsDiscussions/BoardFeed.css";
 import "../../stylesheets/DailyMessages.css";
-import { ContentPane, Line, SearchBar, ServiceHeader } from "../../ui";
+import { ContentPane, Line, SearchBar } from "../../ui";
+import { DailyMessagesHeader } from "./DailyMessagesCalendar";
 import { useAppSelector } from "../../../lib/store";
 import { sanitizeHtml } from "./sanitizeHtml";
 import { getCurrUser } from "../../../lib/authSlice";
@@ -295,7 +296,7 @@ const DailyMessagesMain = () => {
 
   return (
     <>
-      <ServiceHeader title="Daily Messages" />
+      <DailyMessagesHeader view="list" />
       <ContentPane>
         <section className="board-feed dm">
           <div className="dm-date">

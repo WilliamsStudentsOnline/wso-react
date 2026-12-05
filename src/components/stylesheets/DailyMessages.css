@@ -172,7 +172,7 @@
   min-width: 0;
 }
 
-.dm button.dm-date-label {
+.dm .dm-date-label {
   display: flex;
   align-items: center;
   min-width: 0;
@@ -378,5 +378,118 @@
     width: 2.25rem;
     height: 2.25rem;
     font-size: 1.5rem;
+  }
+}
+
+.dm-controls--end {
+  justify-content: flex-end;
+}
+
+/* month grid */
+.dm-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--border-divider);
+  border-left: 1px solid var(--border-divider);
+  margin-bottom: 2rem;
+}
+
+.dm-cal-head {
+  padding: 0.4rem 0.5rem;
+  border-right: 1px solid var(--border-divider);
+  border-bottom: 1px solid var(--border-divider);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.dm button.dm-cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  height: 7.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem 0.4rem;
+  border: 0;
+  border-right: 1px solid var(--border-divider);
+  border-bottom: 1px solid var(--border-divider);
+  border-radius: 0;
+  background: var(--surface-page);
+  color: var(--text-body);
+  font-size: 0.8rem;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.dm button.dm-cal-day:hover {
+  background: var(--brand-tint);
+}
+
+.dm button.dm-cal-day.is-outside {
+  background: var(--surface-subtle);
+  color: var(--text-subtle);
+}
+
+.dm-cal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.dm-cal-num {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.dm-cal-day.is-outside .dm-cal-num {
+  color: var(--text-subtle);
+}
+
+.dm-cal-day.is-today .dm-cal-num {
+  color: var(--brand-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.dm-cal-count {
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--brand-tint-strong);
+  color: var(--brand-deep);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.dm-cal-event {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.35;
+}
+
+.dm-cal-time {
+  color: var(--brand-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dm-cal-more {
+  color: var(--text-muted);
+}
+
+@media screen and (max-width: 48.125em) {
+  .dm button.dm-cal-day {
+    height: 4.5rem;
+  }
+
+  .dm-cal-event {
+    display: none;
   }
 }
