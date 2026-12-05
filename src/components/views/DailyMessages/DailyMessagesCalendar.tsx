@@ -170,7 +170,7 @@ const DailyMessagesCalendar = () => {
             <div className="dm-date-pick">
               <span className="dm-date-label">
                 <span className="dm-date-name">
-                  {month.format("MMMM YYYY")}
+                  {month.format("MMM. YYYY")}
                 </span>
               </span>
             </div>
