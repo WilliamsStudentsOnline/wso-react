@@ -2,6 +2,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import dayjs from "dayjs";
 
+import DatePicker from "react-date-picker";
+import "react-date-picker/dist/DatePicker.css";
+import "react-calendar/dist/Calendar.css";
+// must follow react-date-picker css
+import "../../stylesheets/DatePicker.css";
 import "../../stylesheets/DailyMessages.css";
 import { ContentPane, SearchBar, ServiceHeader } from "../../ui";
 import { useAudience } from "./useAudience";
@@ -200,6 +205,7 @@ const DailyMessagesCalendar = ({
 
   const { audience, setAudience, carry } = useAudience();
   const [query, setQuery] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const filters = { query, audience, kind: "all" as const };
   const built = data ? buildCells(dates, data, filters) : null;
   const cells = built?.cells;
@@ -230,11 +236,38 @@ const DailyMessagesCalendar = ({
               <span aria-hidden="true">‹</span>
             </button>
             <div className="dm-date-pick">
-              <span className="dm-date-label">
-                <span className="dm-date-name">
-                  {week ? weekLabel(anchor) : anchor.format("MMM. YYYY")}
+              {week ? (
+                <>
+                  <button
+                    type="button"
+                    className="dm-date-label"
+                    aria-label="Pick a week"
+                    aria-expanded={pickerOpen}
+                    onClick={() => setPickerOpen((o) => !o)}
+                  >
+                    <span className="dm-date-name">{weekLabel(anchor)}</span>
+                    <span className="dm-date-caret">▾</span>
+                  </button>
+                  <DatePicker
+                    className="dm-date-picker"
+                    isOpen={pickerOpen}
+                    onCalendarClose={() => setPickerOpen(false)}
+                    value={anchor.toDate()}
+                    clearIcon={null}
+                    calendarIcon={null}
+                    onChange={(value) => {
+                      if (value instanceof Date)
+                        navigate(pathFor(dayjs(value).startOf("week")));
+                    }}
+                  />
+                </>
+              ) : (
+                <span className="dm-date-label">
+                  <span className="dm-date-name">
+                    {anchor.format("MMM. YYYY")}
+                  </span>
                 </span>
-              </span>
+              )}
             </div>
             <button
               type="button"
