@@ -212,7 +212,7 @@ const DailyMessagesCalendar = ({
       <DailyMessagesHeader view={week ? "week" : "calendar"} query={carry()} />
       <ContentPane>
         <section className="board-feed dm">
-          <div className="dm-date">
+          <div className={week ? "dm-date dm-date--week" : "dm-date"}>
             <span aria-hidden />
             <button
               type="button"
@@ -225,7 +225,9 @@ const DailyMessagesCalendar = ({
             <div className="dm-date-pick">
               <span className="dm-date-label">
                 <span className="dm-date-name">
-                  {anchor.format(week ? "MMM. D" : "MMM. YYYY")}
+                  {week
+                    ? `Week of ${anchor.format("MMM. D")}`
+                    : anchor.format("MMM. YYYY")}
                 </span>
               </span>
             </div>

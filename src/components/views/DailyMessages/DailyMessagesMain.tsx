@@ -1,10 +1,4 @@
-import React, {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   useLocation,
   useNavigate,
@@ -23,6 +17,8 @@ import "../../stylesheets/DailyMessages.css";
 import { ContentPane, Line, SearchBar } from "../../ui";
 import { DailyMessagesHeader } from "./DailyMessagesCalendar";
 import { sanitizeHtml } from "./sanitizeHtml";
+import { LazyMotion, MotionConfig } from "motion/react";
+import { Collapse } from "../CoursesPreview/Collapse";
 import { useAudience } from "./useAudience";
 import {
   Audience,
@@ -34,6 +30,9 @@ import {
   useWeek,
   weekOf,
 } from "./dailyMessagesData";
+
+const loadMotionFeatures = () =>
+  import("../CoursesPreview/motionFeatures").then((mod) => mod.default);
 
 const AUDIENCES: { value: Audience | "all"; label: string }[] = [
   { value: "all", label: "Everyone" },
@@ -63,9 +62,6 @@ const when = (m: DailyMessage, date: string) => {
     : `${start.format("ddd, MMM D")}, ${time}`;
 };
 
-const reducedMotion = () =>
-  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-
 const MessageRow = ({
   m,
   date,
@@ -80,27 +76,10 @@ const MessageRow = ({
   const place = [m.event?.venue, m.event?.room].filter(Boolean).join(", ");
   const from = m.organizations || m.author.department || m.author.name;
   const meta = [place, from].filter(Boolean).join(" · ");
-  const textRef = useRef<HTMLDivElement>(null);
-  // full text stays rendered until the close transition ends
-  const [full, setFull] = useState(open);
-  const [height, setHeight] = useState<number | undefined>(undefined);
   const html = useMemo(
-    () => (full && m.bodyHtml ? sanitizeHtml(m.bodyHtml) : ""),
-    [full, m.bodyHtml]
+    () => (m.bodyHtml ? sanitizeHtml(m.bodyHtml) : ""),
+    [m.bodyHtml]
   );
-
-  useLayoutEffect(() => {
-    if (open) setFull(true);
-    else {
-      setHeight(undefined);
-      if (reducedMotion()) setFull(false);
-    }
-  }, [open]);
-
-  useLayoutEffect(() => {
-    if (open && full && textRef.current)
-      setHeight(textRef.current.scrollHeight);
-  }, [open, full, html]);
 
   const firstParagraph =
     (m.body || m.summary)
@@ -108,8 +87,7 @@ const MessageRow = ({
       .map((p) => p.trim())
       .find(Boolean) ?? "";
 
-  const renderText = () => {
-    if (!full) return <p>{firstParagraph}</p>;
+  const renderFull = () => {
     if (html) {
       // sanitized by sanitizeHtml
       // eslint-disable-next-line react/no-danger
@@ -186,18 +164,15 @@ const MessageRow = ({
           <span className="board-list__date">{when(m, date)}</span>
         </div>
       </div>
-      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
-      <div
-        ref={textRef}
-        className={`dm-text${full ? " dm-text--full" : ""}`}
-        style={height ? { maxHeight: height } : undefined}
-        onClick={open ? undefined : onToggle}
-        onTransitionEnd={() => {
-          if (!open) setFull(false);
-        }}
-      >
-        {renderText()}
-      </div>
+      <Collapse open={!open}>
+        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+        <div className="dm-preview" onClick={onToggle}>
+          <p>{firstParagraph}</p>
+        </div>
+      </Collapse>
+      <Collapse open={open}>
+        <div className="dm-text">{renderFull()}</div>
+      </Collapse>
     </li>
   );
 };
@@ -229,6 +204,10 @@ const DailyMessagesMain = () => {
     navigate(`/daily-messages/${d}${carry()}`);
   };
   const day = days[date];
+
+  useEffect(() => {
+    if (linkedId) setOpenIds((prev) => new Set(prev).add(linkedId));
+  }, [linkedId]);
 
   useEffect(() => {
     if (loaded && linkedId)
@@ -316,123 +295,125 @@ const DailyMessagesMain = () => {
   };
 
   return (
-    <>
-      <DailyMessagesHeader view="list" query={carry()} />
-      <ContentPane>
-        <section className="board-feed dm">
-          <div className="dm-date">
-            <span aria-hidden />
-            <button
-              type="button"
-              className="dm-date-step"
-              aria-label="Previous day"
-              onClick={() => step(-1)}
-            >
-              <span aria-hidden="true">‹</span>
-            </button>
-            <div className="dm-date-pick">
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadMotionFeatures} strict>
+        <DailyMessagesHeader view="list" query={carry()} />
+        <ContentPane>
+          <section className="board-feed dm">
+            <div className="dm-date">
+              <span aria-hidden />
               <button
                 type="button"
-                className="dm-date-label"
-                aria-label="Pick a date"
-                aria-expanded={pickerOpen}
-                onClick={() => setPickerOpen((o) => !o)}
+                className="dm-date-step"
+                aria-label="Previous day"
+                onClick={() => step(-1)}
               >
-                <span
-                  className={
-                    date === today
-                      ? "dm-date-name dm-date-name--today"
-                      : "dm-date-name"
+                <span aria-hidden="true">‹</span>
+              </button>
+              <div className="dm-date-pick">
+                <button
+                  type="button"
+                  className="dm-date-label"
+                  aria-label="Pick a date"
+                  aria-expanded={pickerOpen}
+                  onClick={() => setPickerOpen((o) => !o)}
+                >
+                  <span
+                    className={
+                      date === today
+                        ? "dm-date-name dm-date-name--today"
+                        : "dm-date-name"
+                    }
+                  >
+                    {dayjs(date).format("ddd, MMM. D")}
+                  </span>
+                  <span className="dm-date-caret">▾</span>
+                </button>
+                <DatePicker
+                  className="dm-date-picker"
+                  isOpen={pickerOpen}
+                  onCalendarClose={() => setPickerOpen(false)}
+                  value={dayjs(date).toDate()}
+                  maxDate={dayjs(today).toDate()}
+                  clearIcon={null}
+                  calendarIcon={null}
+                  onChange={(value) => {
+                    if (value instanceof Date)
+                      go(dayjs(value).format("YYYY-MM-DD"));
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                className="dm-date-step"
+                aria-label="Next day"
+                disabled={date >= today}
+                onClick={() => step(1)}
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+              <button
+                type="button"
+                className="dm-date-step dm-date-step--jump"
+                aria-label="Jump to today"
+                title="Today"
+                disabled={date >= today}
+                onClick={() => go(today)}
+              >
+                <span aria-hidden="true">»</span>
+              </button>
+            </div>
+
+            <div className="dm-controls">
+              <SearchBar
+                id="dm-search"
+                className="dm-search"
+                hideSubmit
+                value={query}
+                onChange={setQuery}
+                onSubmit={(e) => e.preventDefault()}
+                placeholder="Search titles, senders, places"
+              />
+              <label className="dm-field">
+                <span className="dm-field-label">Type</span>
+                <select
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as Filters["kind"])}
+                >
+                  {KINDS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="dm-field">
+                <span className="dm-field-label">Audience</span>
+                <select
+                  value={audience}
+                  onChange={(e) =>
+                    setAudience(e.target.value as Filters["audience"])
                   }
                 >
-                  {dayjs(date).format("ddd, MMM. D")}
-                </span>
-                <span className="dm-date-caret">▾</span>
-              </button>
-              <DatePicker
-                className="dm-date-picker"
-                isOpen={pickerOpen}
-                onCalendarClose={() => setPickerOpen(false)}
-                value={dayjs(date).toDate()}
-                maxDate={dayjs(today).toDate()}
-                clearIcon={null}
-                calendarIcon={null}
-                onChange={(value) => {
-                  if (value instanceof Date)
-                    go(dayjs(value).format("YYYY-MM-DD"));
-                }}
-              />
+                  {AUDIENCES.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-            <button
-              type="button"
-              className="dm-date-step"
-              aria-label="Next day"
-              disabled={date >= today}
-              onClick={() => step(1)}
-            >
-              <span aria-hidden="true">›</span>
-            </button>
-            <button
-              type="button"
-              className="dm-date-step dm-date-step--jump"
-              aria-label="Jump to today"
-              title="Today"
-              disabled={date >= today}
-              onClick={() => go(today)}
-            >
-              <span aria-hidden="true">»</span>
-            </button>
-          </div>
 
-          <div className="dm-controls">
-            <SearchBar
-              id="dm-search"
-              className="dm-search"
-              hideSubmit
-              value={query}
-              onChange={setQuery}
-              onSubmit={(e) => e.preventDefault()}
-              placeholder="Search titles, senders, places"
-            />
-            <label className="dm-field">
-              <span className="dm-field-label">Type</span>
-              <select
-                value={kind}
-                onChange={(e) => setKind(e.target.value as Filters["kind"])}
-              >
-                {KINDS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="dm-field">
-              <span className="dm-field-label">Audience</span>
-              <select
-                value={audience}
-                onChange={(e) =>
-                  setAudience(e.target.value as Filters["audience"])
-                }
-              >
-                {AUDIENCES.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {renderList()}
-          <p className="dm-footer">
-            {error && `${error} `}
-            {day?.updateTime &&
-              `Last updated ${dayjs(day.updateTime).format("MMM D, h:mm a")}.`}
-          </p>
-        </section>
-      </ContentPane>
-    </>
+            {renderList()}
+            <p className="dm-footer">
+              {error && `${error} `}
+              {day?.updateTime &&
+                `Last updated ${dayjs(day.updateTime).format("MMM D, h:mm a")}.`}
+            </p>
+          </section>
+        </ContentPane>
+      </LazyMotion>
+    </MotionConfig>
   );
 };
 
