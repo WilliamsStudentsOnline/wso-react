@@ -123,8 +123,7 @@
   cursor: pointer;
 }
 
-.dm button.dm-title:hover,
-.dm button.dm-title[aria-expanded="true"] {
+.dm button.dm-title:hover {
   color: var(--brand-primary);
 }
 
@@ -291,35 +290,42 @@
   scroll-margin-top: 4rem;
 }
 
-/* Factrak .cp-item--open */
+/* Factrak .cp-item / .cp-item--open / .cp-expand */
 .dm .board-list__row.dm-row {
   padding: 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.dm-row-head {
-  padding: 0.9rem 0.75rem 0;
-}
-
-.dm-row .dm-text {
-  margin: 0.35rem 0.75rem 0.9rem;
-}
-
-.dm-row.is-open {
+.dm .board-list__row.dm-row.is-open {
+  border-bottom-color: transparent;
   outline: 1px solid var(--border-strong);
   outline-offset: -1px;
 }
 
+.dm-row-head {
+  padding: 10px 8px 4px;
+}
+
 .dm-row.is-open .dm-row-head {
-  padding-bottom: 0.6rem;
+  padding-bottom: 10px;
   background: var(--brand-selected-bg);
 }
 
-.dm .dm-cal-event {
-  cursor: pointer;
+.dm .dm-row .dm-text {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 8px;
 }
 
-.dm .dm-cal-event:hover {
-  color: var(--brand-primary);
+.dm .dm-row .dm-text:not(.dm-text--full) {
+  margin-bottom: 10px;
+}
+
+.dm .dm-row .dm-text.dm-text--full {
+  padding: 16px;
+  background: var(--surface-muted);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .dm-title-row {
