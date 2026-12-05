@@ -12,6 +12,8 @@ import {
   Filters,
   defaultAudience,
   fetchDay,
+  fetchEvents,
+  foldEvents,
   matches,
 } from "./views/DailyMessages/dailyMessagesData";
 
@@ -54,8 +56,11 @@ const HomepageDailyMessages = () => {
 
   useEffect(() => {
     let live = true;
-    loadLatest().then((d) => {
-      if (live) setDay(d);
+    Promise.all([
+      loadLatest(),
+      fetchEvents(dayjs().format("YYYY-MM-DD")).catch(() => null),
+    ]).then(([d, events]) => {
+      if (live) setDay(foldEvents(d, events));
     });
     return () => {
       live = false;
