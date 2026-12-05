@@ -131,26 +131,6 @@ const isLateNightOpen = (now: Date, lateNight: Meal): boolean => {
   return now >= open && now < close;
 };
 
-const MOBILE_MAX = "(max-width: 48.125em)";
-
-const useIsMobile = () => {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia(MOBILE_MAX).matches
-      : false
-  );
-
-  useEffect(() => {
-    const media = window.matchMedia(MOBILE_MAX);
-    const onChange = () => setIsMobile(media.matches);
-    onChange();
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
-
-  return isMobile;
-};
-
 const useNowMinute = () => {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -429,7 +409,9 @@ const HomepageDiningVendorRow = ({
       {slots.map((slot) => {
         const match = findMealForSlot(vendor, slot);
         if (!match) {
-          return <td key={slot} className="homepage-dining-empty" />;
+          return (
+            <td key={slot} colSpan={2} className="homepage-dining-empty" />
+          );
         }
         const { key, meal } = match;
         const hoursLabel = meal.hours
@@ -441,35 +423,50 @@ const HomepageDiningVendorRow = ({
           highlightMealName !== null && meal.name === highlightMealName;
         const isOpenProgress = isHighlighted && isOpen && openProgress !== null;
 
+        const statusClass = isHighlighted
+          ? `dining-meal-status-${pill.kind}`
+          : "";
+
         return (
-          <td
-            key={slot}
-            className={[
-              "homepage-dining-meal-cell",
-              isHighlighted ? `dining-meal-status-${pill.kind}` : "",
-              isOpenProgress ? "dining-meal-has-progress" : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            style={isOpenProgress ? openProgressStyle : undefined}
-          >
-            {isOpenProgress ? (
-              <div className="dining-meal-progress-fill" aria-hidden />
-            ) : null}
-            <span className="homepage-dining-cell">
-              <span className="homepage-dining-cell-hours">{hoursLabel}</span>
-              {showMenu ? (
-                <MealMenuButton
-                  isActive={openMenuIds.has(id)}
-                  label={`${vendor.name} ${capitalizeMeal(meal.name)}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onToggleMenu(id, vendor.name, meal, event.clientX);
-                  }}
-                />
+          <React.Fragment key={slot}>
+            <td
+              className={[
+                "homepage-dining-meal-cell",
+                statusClass,
+                isOpenProgress ? "dining-meal-has-progress" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              style={isOpenProgress ? openProgressStyle : undefined}
+            >
+              {isOpenProgress ? (
+                <div className="dining-meal-progress-fill" aria-hidden />
               ) : null}
-            </span>
-          </td>
+              <span className="homepage-dining-cell">
+                <span className="homepage-dining-cell-hours">{hoursLabel}</span>
+              </span>
+            </td>
+            <td className="homepage-dining-meal-cell">
+              <span className="homepage-dining-cell">
+                <span
+                  className="homepage-dining-cell-summary"
+                  title={meal.summary}
+                >
+                  {meal.summary}
+                </span>
+                {showMenu ? (
+                  <MealMenuButton
+                    isActive={openMenuIds.has(id)}
+                    label={`${vendor.name} ${capitalizeMeal(meal.name)}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onToggleMenu(id, vendor.name, meal, event.clientX);
+                    }}
+                  />
+                ) : null}
+              </span>
+            </td>
+          </React.Fragment>
         );
       })}
     </tr>
@@ -484,12 +481,15 @@ const HOMEPAGE_VENDOR_IDS = new Set([
   "t-bar-cafe",
 ]);
 
-const HOMEPAGE_DINING_SKELETON_SLOTS = [
-  "Breakfast",
-  "Lunch",
-  "Dinner",
-] as const;
 const HOMEPAGE_DINING_SKELETON_ROWS = 4;
+
+const HomepageDiningColumns = () => (
+  <colgroup>
+    <col className="homepage-dining-col-name" />
+    <col className="homepage-dining-col-hours" />
+    <col />
+  </colgroup>
+);
 
 const HomepageDiningSkeleton = () => (
   <div
@@ -501,12 +501,11 @@ const HomepageDiningSkeleton = () => (
       <Link to="/dining">Dining Hours</Link>
     </h3>
     <table className="homepage-dining-table">
+      <HomepageDiningColumns />
       <thead>
         <tr>
           <th />
-          {HOMEPAGE_DINING_SKELETON_SLOTS.map((slot) => (
-            <th key={slot}>{slot}</th>
-          ))}
+          <th colSpan={2}>Dinner</th>
         </tr>
       </thead>
       <tbody>
@@ -522,14 +521,18 @@ const HomepageDiningSkeleton = () => (
                 />
               </span>
             </td>
-            {HOMEPAGE_DINING_SKELETON_SLOTS.map((slot) => (
-              <td key={slot}>
-                <span
-                  className="homepage-skeleton-line"
-                  style={{ width: "55%" }}
-                />
-              </td>
-            ))}
+            <td>
+              <span
+                className="homepage-skeleton-line"
+                style={{ width: "70%" }}
+              />
+            </td>
+            <td>
+              <span
+                className="homepage-skeleton-line"
+                style={{ width: "55%" }}
+              />
+            </td>
           </tr>
         ))}
       </tbody>
@@ -542,7 +545,6 @@ const HomepageDiningHours = () => {
   const { openMenuIds, onToggleMenu, anyOpen, menuPanels } =
     useDiningMenus("left-only");
   const now = useNowMinute();
-  const isMobile = useIsMobile();
 
   const vendors = useMemo(
     () =>
@@ -555,11 +557,17 @@ const HomepageDiningHours = () => {
     [diningData]
   );
 
+  const allSlots = useMemo(() => activeSlotsForVendors(vendors), [vendors]);
+  const [pickedSlot, setPickedSlot] = useState<DiningMealSlot | null>(null);
   const slots = useMemo(() => {
-    const all = activeSlotsForVendors(vendors);
-    if (!isMobile) return all;
+    if (pickedSlot && allSlots.includes(pickedSlot)) return [pickedSlot];
     return featuredSlotsForVendors(vendors, now);
-  }, [vendors, now, isMobile]);
+  }, [vendors, now, allSlots, pickedSlot]);
+  const slotIndex = slots.length === 1 ? allSlots.indexOf(slots[0]) : -1;
+  const stepSlot = (delta: number) => {
+    const next = allSlots[slotIndex + delta];
+    if (next) setPickedSlot(next);
+  };
   const whitmansLateNight = useMemo(
     () => findWhitmansLateNight(vendors),
     [vendors]
@@ -583,11 +591,38 @@ const HomepageDiningHours = () => {
         <Link to="/dining">Dining Hours</Link>
       </h3>
       <table className="homepage-dining-table">
+        <HomepageDiningColumns />
         <thead>
           <tr>
             <th />
             {slots.map((slot) => (
-              <th key={slot}>{mealSlotLabel(slot)}</th>
+              <th key={slot} colSpan={2}>
+                <span className="homepage-dining-slot-nav">
+                  <span>{mealSlotLabel(slot)}</span>
+                  <span className="homepage-dining-slot-arrows">
+                    <button
+                      type="button"
+                      className="homepage-dining-slot-btn"
+                      aria-label="Previous meal"
+                      disabled={slotIndex <= 0}
+                      onClick={() => stepSlot(-1)}
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      className="homepage-dining-slot-btn"
+                      aria-label="Next meal"
+                      disabled={
+                        slotIndex < 0 || slotIndex >= allSlots.length - 1
+                      }
+                      onClick={() => stepSlot(1)}
+                    >
+                      ›
+                    </button>
+                  </span>
+                </span>
+              </th>
             ))}
           </tr>
         </thead>
@@ -611,7 +646,7 @@ const HomepageDiningHours = () => {
                     vendor={whitmansLateNight.vendor}
                     mealKey={whitmansLateNight.key}
                     meal={whitmansLateNight.meal}
-                    mealColSpan={slots.length}
+                    mealColSpan={slots.length * 2}
                     openMenuIds={openMenuIds}
                     onToggleMenu={onToggleMenu}
                   />
