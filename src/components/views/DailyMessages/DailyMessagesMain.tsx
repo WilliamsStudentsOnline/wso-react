@@ -20,6 +20,7 @@ import { sanitizeHtml } from "./sanitizeHtml";
 import { LazyMotion, MotionConfig } from "motion/react";
 import { Collapse } from "../CoursesPreview/Collapse";
 import { useAudience } from "./useAudience";
+import { usePicker } from "./usePicker";
 import {
   Audience,
   DailyMessage,
@@ -288,7 +289,7 @@ const DailyMessagesMain = () => {
     ));
   };
 
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const picker = usePicker();
   const step = (n: number) => {
     const next = dayjs(date).add(n, "day").format("YYYY-MM-DD");
     if (next <= today) go(next);
@@ -315,8 +316,8 @@ const DailyMessagesMain = () => {
                   type="button"
                   className="dm-date-label"
                   aria-label="Pick a date"
-                  aria-expanded={pickerOpen}
-                  onClick={() => setPickerOpen((o) => !o)}
+                  aria-expanded={picker.open}
+                  onClick={picker.toggle}
                 >
                   <span
                     className={
@@ -331,8 +332,8 @@ const DailyMessagesMain = () => {
                 </button>
                 <DatePicker
                   className="dm-date-picker"
-                  isOpen={pickerOpen}
-                  onCalendarClose={() => setPickerOpen(false)}
+                  isOpen={picker.open}
+                  onCalendarClose={picker.close}
                   value={dayjs(date).toDate()}
                   maxDate={dayjs(today).toDate()}
                   clearIcon={null}

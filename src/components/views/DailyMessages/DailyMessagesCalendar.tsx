@@ -10,6 +10,7 @@ import "../../stylesheets/DatePicker.css";
 import "../../stylesheets/DailyMessages.css";
 import { ContentPane, SearchBar, ServiceHeader } from "../../ui";
 import { useAudience } from "./useAudience";
+import { usePicker } from "./usePicker";
 import Tooltip from "../CoursesPreview/Tooltip";
 import {
   DailyMessage,
@@ -205,7 +206,7 @@ const DailyMessagesCalendar = ({
 
   const { audience, setAudience, carry } = useAudience();
   const [query, setQuery] = useState("");
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const picker = usePicker();
   const filters = { query, audience, kind: "all" as const };
   const built = data ? buildCells(dates, data, filters) : null;
   const cells = built?.cells;
@@ -236,38 +237,31 @@ const DailyMessagesCalendar = ({
               <span aria-hidden="true">‹</span>
             </button>
             <div className="dm-date-pick">
-              {week ? (
-                <>
-                  <button
-                    type="button"
-                    className="dm-date-label"
-                    aria-label="Pick a week"
-                    aria-expanded={pickerOpen}
-                    onClick={() => setPickerOpen((o) => !o)}
-                  >
-                    <span className="dm-date-name">{weekLabel(anchor)}</span>
-                    <span className="dm-date-caret">▾</span>
-                  </button>
-                  <DatePicker
-                    className="dm-date-picker"
-                    isOpen={pickerOpen}
-                    onCalendarClose={() => setPickerOpen(false)}
-                    value={anchor.toDate()}
-                    clearIcon={null}
-                    calendarIcon={null}
-                    onChange={(value) => {
-                      if (value instanceof Date)
-                        navigate(pathFor(dayjs(value).startOf("week")));
-                    }}
-                  />
-                </>
-              ) : (
-                <span className="dm-date-label">
-                  <span className="dm-date-name">
-                    {anchor.format("MMM. YYYY")}
-                  </span>
+              <button
+                type="button"
+                className="dm-date-label"
+                aria-label={week ? "Pick a week" : "Pick a month"}
+                aria-expanded={picker.open}
+                onClick={picker.toggle}
+              >
+                <span className="dm-date-name">
+                  {week ? weekLabel(anchor) : anchor.format("MMM. YYYY")}
                 </span>
-              )}
+                <span className="dm-date-caret">▾</span>
+              </button>
+              <DatePicker
+                className="dm-date-picker"
+                isOpen={picker.open}
+                onCalendarClose={picker.close}
+                value={anchor.toDate()}
+                maxDetail={week ? "month" : "year"}
+                clearIcon={null}
+                calendarIcon={null}
+                onChange={(value) => {
+                  if (value instanceof Date)
+                    navigate(pathFor(dayjs(value).startOf(unit)));
+                }}
+              />
             </div>
             <button
               type="button"
