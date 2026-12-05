@@ -108,17 +108,14 @@ const MessageRow = ({
       id={`m-${m.id}`}
       className={`board-list__row dm-row${open ? " is-open" : ""}`}
     >
-      <div className="dm-row-head">
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+      <div className="dm-row-head" onClick={onToggle}>
         <div className="dm-title-row">
-          <button
-            type="button"
-            className="dm-title"
-            aria-expanded={open}
-            onClick={onToggle}
-          >
+          <button type="button" className="dm-title" aria-expanded={open}>
             {m.title}
           </button>
-          <span className="dm-icons">
+          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+          <span className="dm-icons" onClick={(e) => e.stopPropagation()}>
             {m.ticketUrl && (
               <a
                 href={m.ticketUrl}

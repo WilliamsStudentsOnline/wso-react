@@ -123,7 +123,7 @@
   cursor: pointer;
 }
 
-.dm button.dm-title:hover {
+.dm .dm-row-head:hover button.dm-title {
   color: var(--brand-primary);
 }
 
@@ -298,6 +298,7 @@
 }
 
 .dm-row-head {
+  cursor: pointer;
   padding: 10px 8px 4px;
 }
 
