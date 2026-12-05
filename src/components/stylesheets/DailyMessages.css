@@ -422,7 +422,7 @@
   font-size: 0.875rem;
 }
 
-/* Factrak tooltip bubble (.cp-tip lives in CoursesPreview.css) */
+/* Factrak .cp-tip */
 .cp-tip {
   position: fixed;
   z-index: 710;

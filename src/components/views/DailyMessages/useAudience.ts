@@ -10,7 +10,7 @@ const AUDIENCES: Filters["audience"][] = [
   "staff",
 ];
 
-// ?audience= carries the choice across day and month views
+// ?audience= carries the choice across day, week and month
 export const useAudience = () => {
   const [params, setParams] = useSearchParams();
   const currUser = useAppSelector(getCurrUser);
