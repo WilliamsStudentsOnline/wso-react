@@ -247,10 +247,6 @@
   cursor: default;
 }
 
-.dm-date--week {
-  grid-template-columns: 2.75rem 2.75rem 21rem 2.75rem 2.75rem;
-}
-
 /* calendar popup only */
 .dm-date-picker.react-date-picker {
   position: absolute;
@@ -567,11 +563,5 @@
 
   .dm-cal--week .dm-cal-event {
     display: -webkit-box;
-  }
-}
-
-@media screen and (max-width: 48.125em) {
-  .dm-date--week {
-    grid-template-columns: 2.25rem 14rem 2.25rem 2.25rem;
   }
 }
