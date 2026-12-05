@@ -420,6 +420,22 @@
   box-shadow: 0 4px 12px var(--shadow);
 }
 
+.dm-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+}
+
+.dm-tip-title {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.dm-tip-meta {
+  color: var(--text-muted);
+}
+
 .dm button.dm-cal-day {
   display: flex;
   flex-direction: column;

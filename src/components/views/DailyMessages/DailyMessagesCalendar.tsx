@@ -72,7 +72,15 @@ const tipFor = (e: DailyMessage) => {
     ? "All day"
     : e.event?.timeFormatted || chipTime(e);
   const where = [e.event?.venue, e.event?.room].filter(Boolean).join(", ");
-  return [e.title, [when, where].filter(Boolean).join(" · ")].join("\n");
+  return (
+    <span className="dm-tip">
+      <span className="dm-tip-title">{e.title}</span>
+      <span className="dm-tip-meta">
+        <span className="dm-cal-time">{when}</span>
+        {where && ` · ${where}`}
+      </span>
+    </span>
+  );
 };
 
 const useMonth = (dates: string[]) => {
