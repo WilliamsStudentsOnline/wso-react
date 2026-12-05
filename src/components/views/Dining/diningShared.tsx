@@ -28,6 +28,7 @@ export interface Meal {
   name: string;
   hours: MealHours | null;
   courses: Record<string, Course> | null;
+  summary?: string;
 }
 export interface Vendor {
   id: string;

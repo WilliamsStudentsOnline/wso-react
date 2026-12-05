@@ -605,6 +605,63 @@ input[type="submit"] {
   white-space: nowrap;
 }
 
+.homepage-dining-col-name {
+  width: 22%;
+}
+
+.homepage-dining-col-hours {
+  width: 8rem;
+}
+
+.homepage-dining-cell-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homepage-dining-slot-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.homepage-dining-slot-arrows {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+button.homepage-dining-slot-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem !important;
+  min-width: 1.5rem !important;
+  height: 1.5rem !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+  font-size: 1.6em !important;
+  font-weight: 400 !important;
+  letter-spacing: normal !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+
+button.homepage-dining-slot-btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.15) !important;
+}
+
+button.homepage-dining-slot-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .homepage-dining-hours .dining-meal-menu-btn {
   flex: 0 0 auto;
 }
