@@ -161,6 +161,13 @@ const buildCells = (
   return { cells, homes };
 };
 
+const weekLabel = (start: dayjs.Dayjs) => {
+  const end = start.add(6, "day");
+  return start.isSame(end, "month")
+    ? `${start.format("MMM. D")}–${end.format("D")}`
+    : `${start.format("MMM. D")}–${end.format("MMM. D")}`;
+};
+
 const DailyMessagesCalendar = ({
   mode = "month",
 }: {
@@ -225,7 +232,7 @@ const DailyMessagesCalendar = ({
             <div className="dm-date-pick">
               <span className="dm-date-label">
                 <span className="dm-date-name">
-                  {anchor.format(week ? "MMM. D" : "MMM. YYYY")}
+                  {week ? weekLabel(anchor) : anchor.format("MMM. YYYY")}
                 </span>
               </span>
             </div>

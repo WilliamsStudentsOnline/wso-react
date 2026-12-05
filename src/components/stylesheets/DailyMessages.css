@@ -151,7 +151,7 @@
 /* Factrak .cp-term */
 .dm-date {
   display: grid;
-  grid-template-columns: 2.75rem 2.75rem 15rem 2.75rem 2.75rem;
+  grid-template-columns: 2.75rem 2.75rem 17rem 2.75rem 2.75rem;
   justify-content: center;
   align-items: center;
   gap: 16px;
@@ -382,7 +382,7 @@
 
 @media screen and (max-width: 48.125em) {
   .dm-date {
-    grid-template-columns: 2.25rem 10rem 2.25rem 2.25rem;
+    grid-template-columns: 2.25rem 12rem 2.25rem 2.25rem;
     gap: 8px;
   }
 
