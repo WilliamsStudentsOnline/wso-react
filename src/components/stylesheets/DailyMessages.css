@@ -503,6 +503,24 @@
   color: var(--text-muted);
 }
 
+.dm .dm-cal--week button.dm-cal-day {
+  height: auto;
+  min-height: 14rem;
+  gap: 6px;
+}
+
+.dm-cal--week .dm-cal-event {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.dm-cal-venue {
+  display: block;
+  color: var(--text-muted);
+}
+
 @media screen and (max-width: 48.125em) {
   .dm button.dm-cal-day {
     height: 4.5rem;
@@ -510,5 +528,21 @@
 
   .dm-cal-event {
     display: none;
+  }
+
+  .dm-cal--week {
+    grid-template-columns: 1fr;
+  }
+
+  .dm-cal--week .dm-cal-head {
+    display: none;
+  }
+
+  .dm .dm-cal--week button.dm-cal-day {
+    min-height: 0;
+  }
+
+  .dm-cal--week .dm-cal-event {
+    display: -webkit-box;
   }
 }

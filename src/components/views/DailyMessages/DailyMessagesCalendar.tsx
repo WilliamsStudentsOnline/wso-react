@@ -24,7 +24,7 @@ export const DailyMessagesHeader = ({
   view,
   query = "",
 }: {
-  view: "list" | "calendar";
+  view: "list" | "week" | "calendar";
   query?: string;
 }) => {
   const navigate = useNavigate();
@@ -38,6 +38,13 @@ export const DailyMessagesHeader = ({
           label: "Day",
           active: view === "list",
           onClick: () => navigate(`/daily-messages${query}`),
+        },
+        {
+          type: "button",
+          id: "week",
+          label: "Week",
+          active: view === "week",
+          onClick: () => navigate(`/daily-messages/week${query}`),
         },
         {
           type: "button",
@@ -149,14 +156,41 @@ const buildCells = (
   return cells;
 };
 
-const DailyMessagesCalendar = () => {
+const weekLabel = (start: dayjs.Dayjs) => {
+  const end = start.add(6, "day");
+  return start.isSame(end, "month")
+    ? `${start.format("MMM. D")} – ${end.format("D")}`
+    : `${start.format("MMM. D")} – ${end.format("MMM. D")}`;
+};
+
+const DailyMessagesCalendar = ({
+  mode = "month",
+}: {
+  mode?: "month" | "week";
+}) => {
   const params = useParams();
   const navigate = useNavigate();
   const today = todayISO();
-  const month = /^\d{4}-\d{2}$/.test(params.month ?? "")
-    ? dayjs(`${params.month}-01`)
-    : dayjs().startOf("month");
-  const dates = useMemo(() => gridOf(month), [month.format("YYYY-MM")]);
+  const week = mode === "week";
+  const anchor = week
+    ? (/^\d{4}-\d{2}-\d{2}$/.test(params.date ?? "")
+        ? dayjs(params.date)
+        : dayjs()
+      ).startOf("week")
+    : /^\d{4}-\d{2}$/.test(params.month ?? "")
+      ? dayjs(`${params.month}-01`)
+      : dayjs().startOf("month");
+  const key = anchor.format("YYYY-MM-DD");
+  const dates = useMemo(
+    () =>
+      week
+        ? Array.from({ length: 7 }, (_, i) =>
+            anchor.add(i, "day").format("YYYY-MM-DD")
+          )
+        : gridOf(anchor),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, week]
+  );
   const data = useMonth(dates);
 
   const { audience, setAudience, carry } = useAudience();
@@ -164,14 +198,19 @@ const DailyMessagesCalendar = () => {
   const filters = { query, audience, kind: "all" as const };
   const cells = data ? buildCells(dates, data, filters) : null;
 
-  const goMonth = (n: number) =>
-    navigate(
-      `/daily-messages/calendar/${month.add(n, "month").format("YYYY-MM")}${carry()}`
-    );
+  const pathFor = (d: dayjs.Dayjs) =>
+    week
+      ? `/daily-messages/week/${d.format("YYYY-MM-DD")}${carry()}`
+      : `/daily-messages/calendar/${d.format("YYYY-MM")}${carry()}`;
+  const step = (n: number) =>
+    navigate(pathFor(week ? anchor.add(n, "week") : anchor.add(n, "month")));
+  const unit = week ? "week" : "month";
+  const isCurrent = anchor.isSame(dayjs(), week ? "week" : "month");
+  const maxChips = week ? Infinity : MAX_CHIPS;
 
   return (
     <>
-      <DailyMessagesHeader view="calendar" query={carry()} />
+      <DailyMessagesHeader view={week ? "week" : "calendar"} query={carry()} />
       <ContentPane>
         <section className="board-feed dm">
           <div className="dm-date">
@@ -179,33 +218,33 @@ const DailyMessagesCalendar = () => {
             <button
               type="button"
               className="dm-date-step"
-              aria-label="Previous month"
-              onClick={() => goMonth(-1)}
+              aria-label={`Previous ${unit}`}
+              onClick={() => step(-1)}
             >
               <span aria-hidden="true">‹</span>
             </button>
             <div className="dm-date-pick">
               <span className="dm-date-label">
                 <span className="dm-date-name">
-                  {month.format("MMM. YYYY")}
+                  {week ? weekLabel(anchor) : anchor.format("MMM. YYYY")}
                 </span>
               </span>
             </div>
             <button
               type="button"
               className="dm-date-step"
-              aria-label="Next month"
-              onClick={() => goMonth(1)}
+              aria-label={`Next ${unit}`}
+              onClick={() => step(1)}
             >
               <span aria-hidden="true">›</span>
             </button>
             <button
               type="button"
               className="dm-date-step dm-date-step--jump"
-              aria-label="This month"
-              title="This month"
-              disabled={month.isSame(dayjs(), "month")}
-              onClick={() => navigate(`/daily-messages/calendar${carry()}`)}
+              aria-label={`This ${unit}`}
+              title={`This ${unit}`}
+              disabled={isCurrent}
+              onClick={() => navigate(pathFor(dayjs().startOf(unit)))}
             >
               <span aria-hidden="true">»</span>
             </button>
@@ -236,7 +275,11 @@ const DailyMessagesCalendar = () => {
               </select>
             </label>
           </div>
-          <div className="dm-cal" role="grid" aria-busy={!cells}>
+          <div
+            className={week ? "dm-cal dm-cal--week" : "dm-cal"}
+            role="grid"
+            aria-busy={!cells}
+          >
             {WEEKDAYS.map((w) => (
               <div key={w} className="dm-cal-head" role="columnheader">
                 {w}
@@ -244,8 +287,8 @@ const DailyMessagesCalendar = () => {
             ))}
             {dates.map((d) => {
               const cell = cells?.[d];
-              const outside = !dayjs(d).isSame(month, "month");
-              const extra = (cell?.events.length ?? 0) - MAX_CHIPS;
+              const outside = !week && !dayjs(d).isSame(anchor, "month");
+              const extra = (cell?.events.length ?? 0) - maxChips;
               return (
                 <button
                   key={d}
@@ -265,8 +308,10 @@ const DailyMessagesCalendar = () => {
                     navigate(`/daily-messages/${d}${carry({ type: "events" })}`)
                   }
                 >
-                  <span className="dm-cal-num">{dayjs(d).date()}</span>
-                  {cell?.events.slice(0, MAX_CHIPS).map((e) => (
+                  <span className="dm-cal-num">
+                    {week ? dayjs(d).format("MMM. D") : dayjs(d).date()}
+                  </span>
+                  {cell?.events.slice(0, maxChips).map((e) => (
                     <Tooltip
                       key={e.id}
                       contents
@@ -276,6 +321,9 @@ const DailyMessagesCalendar = () => {
                       <span className="dm-cal-event">
                         <span className="dm-cal-time">{chipTime(e)}</span>{" "}
                         {e.title}
+                        {week && e.event?.venue && (
+                          <span className="dm-cal-venue">{e.event.venue}</span>
+                        )}
                       </span>
                     </Tooltip>
                   ))}

@@ -231,6 +231,10 @@ const App = () => {
             path="daily-messages/calendar/:month?"
             element={<DailyMessagesCalendar />}
           />
+          <Route
+            path="daily-messages/week/:date?"
+            element={<DailyMessagesCalendar mode="week" />}
+          />
           <Route path="daily-messages/:date?" element={<DailyMessagesMain />} />
           <Route
             path="admin/*"
