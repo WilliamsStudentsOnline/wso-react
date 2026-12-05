@@ -10,7 +10,9 @@ import "../../stylesheets/DatePicker.css";
 import "../BulletinsDiscussions/BoardFeed.css";
 import "../../stylesheets/DailyMessages.css";
 import { ContentPane, Line, SearchBar, ServiceHeader } from "../../ui";
+import { MdConfirmationNumber, MdEvent, MdLink } from "react-icons/md";
 import { useAppSelector } from "../../../lib/store";
+import { sanitizeHtml } from "./sanitizeHtml";
 import { getCurrUser } from "../../../lib/authSlice";
 import {
   Audience,
@@ -52,6 +54,9 @@ const when = (m: DailyMessage, date: string) => {
     : `${start.format("ddd, MMM D")}, ${time}`;
 };
 
+const reducedMotion = () =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
 const MessageRow = ({
   m,
   date,
@@ -67,60 +72,111 @@ const MessageRow = ({
   const from = m.organizations || m.author.department || m.author.name;
   const meta = [place, from].filter(Boolean).join(" · ");
   const textRef = useRef<HTMLDivElement>(null);
-  const [fullHeight, setFullHeight] = useState<number | null>(null);
+  // full text stays rendered until the close transition ends
+  const [full, setFull] = useState(open);
+  const [height, setHeight] = useState<number | undefined>(undefined);
+  const html = useMemo(
+    () => (full && m.bodyHtml ? sanitizeHtml(m.bodyHtml) : ""),
+    [full, m.bodyHtml]
+  );
 
-  // max-height can't animate to auto
   useLayoutEffect(() => {
-    if (open && textRef.current) setFullHeight(textRef.current.scrollHeight);
-  }, [open, m.body]);
+    if (open) setFull(true);
+    else {
+      setHeight(undefined);
+      if (reducedMotion()) setFull(false);
+    }
+  }, [open]);
 
-  const paragraphs = (m.body || m.summary)
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  useLayoutEffect(() => {
+    if (open && full && textRef.current)
+      setHeight(textRef.current.scrollHeight);
+  }, [open, full, html]);
+
+  const firstParagraph =
+    (m.body || m.summary)
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .find(Boolean) ?? "";
+
+  const renderText = () => {
+    if (!full) return <p>{firstParagraph}</p>;
+    if (html) {
+      // sanitized by sanitizeHtml
+      // eslint-disable-next-line react/no-danger
+      return <div dangerouslySetInnerHTML={{ __html: html }} />;
+    }
+    return (m.body || m.summary)
+      .split(/\n{2,}/)
+      .filter((p) => p.trim())
+      .map((p, i) => (
+        // eslint-disable-next-line react/no-array-index-key
+        <p key={i}>{p}</p>
+      ));
+  };
 
   return (
     <li className={`board-list__row dm-row${open ? " is-open" : ""}`}>
-      <button
-        type="button"
-        className="dm-title"
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        {m.title}
-      </button>
-      <div className="board-list__line board-list__meta">
-        <span>
-          {meta}
-          {open && m.url && (
-            <a href={m.url} target="_blank" rel="noreferrer">
-              Calendar
+      <div className="dm-title-row">
+        <button
+          type="button"
+          className="dm-title"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          {m.title}
+        </button>
+        <span className="dm-icons">
+          {m.ticketUrl && (
+            <a
+              href={m.ticketUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="Tickets"
+              aria-label="Tickets"
+            >
+              <MdConfirmationNumber aria-hidden />
             </a>
           )}
-          {open && m.moreUrl && (
-            <a href={m.moreUrl} target="_blank" rel="noreferrer">
-              More info
+          {m.moreUrl && (
+            <a
+              href={m.moreUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="More info"
+              aria-label="More info"
+            >
+              <MdLink aria-hidden />
             </a>
           )}
-          {open && m.ticketUrl && (
-            <a href={m.ticketUrl} target="_blank" rel="noreferrer">
-              Tickets
+          {m.url && (
+            <a
+              href={m.url}
+              target="_blank"
+              rel="noreferrer"
+              title="Williams calendar"
+              aria-label="Williams calendar"
+            >
+              <MdEvent aria-hidden />
             </a>
           )}
         </span>
+      </div>
+      <div className="board-list__line board-list__meta">
+        <span>{meta}</span>
         <span className="board-list__date">{when(m, date)}</span>
       </div>
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div
         ref={textRef}
-        className="dm-text"
-        style={open && fullHeight ? { maxHeight: fullHeight } : undefined}
+        className={`dm-text${full ? " dm-text--full" : ""}`}
+        style={height ? { maxHeight: height } : undefined}
         onClick={open ? undefined : onToggle}
+        onTransitionEnd={() => {
+          if (!open) setFull(false);
+        }}
       >
-        {(open ? paragraphs : paragraphs.slice(0, 1)).map((p, i) => (
-          // eslint-disable-next-line react/no-array-index-key
-          <p key={i}>{p}</p>
-        ))}
+        {renderText()}
       </div>
     </li>
   );

@@ -18,6 +18,7 @@ export type DailyMessage = {
   title: string;
   summary: string;
   body: string;
+  bodyHtml: string;
   url: string;
   moreUrl: string;
   ticketUrl: string;

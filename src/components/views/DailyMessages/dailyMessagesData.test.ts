@@ -15,6 +15,7 @@ const msg = (
   title: `m${id}`,
   summary: "",
   body: "",
+  bodyHtml: "",
   url: "",
   moreUrl: "",
   ticketUrl: "",
