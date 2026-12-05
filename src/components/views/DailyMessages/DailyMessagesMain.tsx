@@ -129,60 +129,62 @@ const MessageRow = ({
       id={`m-${m.id}`}
       className={`board-list__row dm-row${open ? " is-open" : ""}`}
     >
-      <div className="dm-title-row">
-        <button
-          type="button"
-          className="dm-title"
-          aria-expanded={open}
-          onClick={onToggle}
-        >
-          {m.title}
-        </button>
-        <span className="dm-icons">
-          {m.ticketUrl && (
-            <a
-              href={m.ticketUrl}
-              target="_blank"
-              rel="noreferrer"
-              title="Tickets"
-              aria-label="Tickets"
-            >
-              <i className="material-icons" aria-hidden>
-                confirmation_number
-              </i>
-            </a>
-          )}
-          {m.moreUrl && (
-            <a
-              href={m.moreUrl}
-              target="_blank"
-              rel="noreferrer"
-              title="More info"
-              aria-label="More info"
-            >
-              <i className="material-icons" aria-hidden>
-                open_in_new
-              </i>
-            </a>
-          )}
-          {m.url && (
-            <a
-              href={m.url}
-              target="_blank"
-              rel="noreferrer"
-              title="Williams calendar"
-              aria-label="Williams calendar"
-            >
-              <i className="material-icons" aria-hidden>
-                event
-              </i>
-            </a>
-          )}
-        </span>
-      </div>
-      <div className="board-list__line board-list__meta">
-        <span>{meta}</span>
-        <span className="board-list__date">{when(m, date)}</span>
+      <div className="dm-row-head">
+        <div className="dm-title-row">
+          <button
+            type="button"
+            className="dm-title"
+            aria-expanded={open}
+            onClick={onToggle}
+          >
+            {m.title}
+          </button>
+          <span className="dm-icons">
+            {m.ticketUrl && (
+              <a
+                href={m.ticketUrl}
+                target="_blank"
+                rel="noreferrer"
+                title="Tickets"
+                aria-label="Tickets"
+              >
+                <i className="material-icons" aria-hidden>
+                  confirmation_number
+                </i>
+              </a>
+            )}
+            {m.moreUrl && (
+              <a
+                href={m.moreUrl}
+                target="_blank"
+                rel="noreferrer"
+                title="More info"
+                aria-label="More info"
+              >
+                <i className="material-icons" aria-hidden>
+                  open_in_new
+                </i>
+              </a>
+            )}
+            {m.url && (
+              <a
+                href={m.url}
+                target="_blank"
+                rel="noreferrer"
+                title="Williams calendar"
+                aria-label="Williams calendar"
+              >
+                <i className="material-icons" aria-hidden>
+                  event
+                </i>
+              </a>
+            )}
+          </span>
+        </div>
+        <div className="board-list__line board-list__meta">
+          <span>{meta}</span>
+          <span className="board-list__date">{when(m, date)}</span>
+        </div>
       </div>
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
       <div

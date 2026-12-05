@@ -291,6 +291,29 @@
   scroll-margin-top: 4rem;
 }
 
+/* Factrak .cp-item--open */
+.dm .board-list__row.dm-row {
+  padding: 0;
+}
+
+.dm-row-head {
+  padding: 0.9rem 0.75rem 0;
+}
+
+.dm-row .dm-text {
+  margin: 0.35rem 0.75rem 0.9rem;
+}
+
+.dm-row.is-open {
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+}
+
+.dm-row.is-open .dm-row-head {
+  padding-bottom: 0.6rem;
+  background: var(--brand-selected-bg);
+}
+
 .dm .dm-cal-event {
   cursor: pointer;
 }
