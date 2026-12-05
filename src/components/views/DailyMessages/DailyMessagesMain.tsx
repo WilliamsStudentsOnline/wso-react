@@ -234,7 +234,7 @@ const DailyMessagesMain = () => {
 
   return (
     <>
-      <ServiceHeader title="Daily Messages" titleTo="/daily-messages" />
+      <ServiceHeader title="Daily Messages" />
       <ContentPane>
         <section className="board-feed dm">
           <div className="dm-date">

@@ -76,7 +76,6 @@ const FacebookLayout = ({ children }: { children: React.ReactElement }) => {
     <div className="facebook">
       <ServiceHeader
         title="Facebook"
-        titleTo="/facebook"
         tabs={tabs}
         search={
           <SearchBar

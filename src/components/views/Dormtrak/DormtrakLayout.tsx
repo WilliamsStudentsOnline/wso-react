@@ -74,7 +74,6 @@ const DormtrakLayout = ({ children }: { children: ReactElement }) => {
     <>
       <ServiceHeader
         title="Dormtrak"
-        titleTo="/dormtrak"
         tabs={tabs}
         search={
           <SearchBar
