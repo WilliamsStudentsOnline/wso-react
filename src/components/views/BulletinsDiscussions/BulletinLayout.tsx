@@ -32,7 +32,6 @@ const BulletinLayout = ({ children }: { children: ReactNode }) => {
             ? (PostTypeName.get(selectedType) ?? "Bulletin")
             : "Bulletin"
         }
-        titleTo="/bulletin"
         tabs={[
           tab("", "All"),
           ...Object.values(PostType).map((type) =>

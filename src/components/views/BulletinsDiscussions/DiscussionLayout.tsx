@@ -12,7 +12,6 @@ const DiscussionLayout = ({ children }: DiscussionLayoutProps) => {
     <>
       <ServiceHeader
         title="Discussions"
-        titleTo="/discussions"
         tabs={[
           { to: "/discussions", label: "Home", end: true },
           { to: "/discussions/new", label: "New" },

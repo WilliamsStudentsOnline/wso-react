@@ -19,7 +19,7 @@ const BooktrakLayout = ({ children }: { children: React.ReactElement }) => {
 
   return (
     <div className="facebook">
-      <ServiceHeader title="Booktrak" titleTo="/booktrak" tabs={tabs} />
+      <ServiceHeader title="Booktrak" tabs={tabs} />
       {children}
     </div>
   );

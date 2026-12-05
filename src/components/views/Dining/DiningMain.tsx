@@ -195,7 +195,7 @@ const App = () => {
 
   return (
     <div className={`dining${anyOpen ? " dining--menu-open" : ""}`}>
-      <ServiceHeader title="Dining" titleTo="/dining" />
+      <ServiceHeader title="Dining" />
       <ContentPane>
         <section className="dining-main">
           {renderContent()}

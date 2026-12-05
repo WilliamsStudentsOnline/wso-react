@@ -8,6 +8,7 @@ export type SearchBarProps = {
   placeholder?: string;
   id?: string;
   submitLabel?: string;
+  hideSubmit?: boolean;
   actions?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -23,6 +24,7 @@ const SearchBar = ({
   placeholder = "Search…",
   id = "search",
   submitLabel = "Search",
+  hideSubmit = false,
   actions,
   children,
   className = "",
@@ -42,12 +44,14 @@ const SearchBar = ({
             onChange={(e) => onChange(e.target.value)}
             style={inputStyle}
           />
-          <input
-            type="submit"
-            value={submitLabel}
-            className="submit"
-            data-disable-with={submitLabel}
-          />
+          {hideSubmit ? null : (
+            <input
+              type="submit"
+              value={submitLabel}
+              className="submit"
+              data-disable-with={submitLabel}
+            />
+          )}
           {actions ? (
             <div className="wso-search-bar__actions">{actions}</div>
           ) : null}

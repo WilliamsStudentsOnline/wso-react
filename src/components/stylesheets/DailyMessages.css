@@ -1,0 +1,333 @@
+.dm-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.dm .wso-search-bar.dm-search {
+  float: none;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Factrak .cp-field */
+.dm-field {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.dm-field select {
+  min-width: 7.5rem;
+  height: 36px;
+  margin: 0;
+  padding: 6px 32px 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background-color: var(--surface-page);
+  color: var(--text-body);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 24px;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 55%,
+    calc(100% - 11px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+@media screen and (max-width: 43.75em) {
+  .dm-controls {
+    flex-wrap: wrap;
+  }
+
+  .dm .wso-search-bar.dm-search {
+    flex-basis: 100%;
+  }
+
+  .dm-field {
+    flex: 1 1 0;
+  }
+}
+
+.dm button.board-text-btn {
+  min-width: 0;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.dm-group {
+  margin-top: 1.75rem;
+}
+
+.dm-group h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--brand-bar);
+  color: var(--text-heading);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.dm-group-count {
+  color: var(--text-subtle);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.dm-group .board-list > .board-list__row:first-child {
+  border-top: 0;
+}
+
+.dm-empty {
+  margin: 1.5rem 0;
+  color: var(--text-muted);
+}
+
+.dm-empty button.board-text-btn {
+  color: var(--brand-primary);
+}
+
+.dm button.dm-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--text-heading);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.dm button.dm-title:hover,
+.dm button.dm-title[aria-expanded="true"] {
+  color: var(--brand-primary);
+}
+
+.dm .board-list__date {
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.dm-footer {
+  margin: 1.5rem 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.dm-text p {
+  margin: 0 0 0.6rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dm-text p:last-child {
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-text {
+    transition: none;
+  }
+}
+
+/* Factrak .cp-term */
+.dm-date {
+  display: grid;
+  grid-template-columns: 2.75rem 2.75rem 15rem 2.75rem 2.75rem;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0 20px;
+}
+
+.dm-date-pick {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.dm button.dm-date-label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--text-heading);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dm button.dm-date-label:hover .dm-date-caret {
+  color: var(--brand-primary);
+}
+
+.dm-date-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
+
+.dm-date-name--today {
+  text-decoration: underline;
+  text-decoration-color: var(--brand-primary);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.dm-date-caret {
+  flex: none;
+  margin-left: 8px;
+  font-size: 0.45em;
+  color: var(--text-subtle);
+}
+
+.dm button.dm-date-step {
+  width: 2.75rem;
+  min-width: 0;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  text-align: center;
+  font-size: 1.9rem;
+  line-height: 1;
+  letter-spacing: normal;
+  color: var(--brand-primary);
+  background: var(--surface-page);
+}
+
+.dm button.dm-date-step--jump {
+  font-size: 1.5rem;
+}
+
+.dm button.dm-date-step span {
+  position: relative;
+  top: -2px;
+}
+
+.dm button.dm-date-step:hover:not(:disabled) {
+  border-color: var(--brand-primary);
+  background: var(--brand-tint);
+}
+
+.dm button.dm-date-step:disabled {
+  color: var(--text-subtle);
+  border-color: var(--border-subtle);
+  background: none;
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* calendar popup only */
+.dm-date-picker.react-date-picker {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 0;
+  height: 0;
+  margin: 0;
+}
+
+.dm-date-picker .react-date-picker__wrapper {
+  visibility: hidden;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+
+.dm-date-picker .react-date-picker__calendar {
+  left: -175px !important;
+  z-index: 10;
+}
+
+.dm .dm-title {
+  display: block;
+}
+
+.dm-row .board-list__meta {
+  align-items: baseline;
+  margin-top: 0.1rem;
+}
+
+.dm-row .board-list__meta a {
+  margin-left: 0.9rem;
+  color: var(--brand-primary);
+}
+
+.dm-text {
+  margin-top: 0.35rem;
+  max-height: 3em;
+  overflow: hidden;
+  cursor: pointer;
+  transition: max-height 180ms ease-out;
+}
+
+.dm-row:not(.is-open) .dm-text p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dm-row.is-open .dm-text {
+  cursor: auto;
+}
+
+@media screen and (max-width: 48.125em) {
+  .dm-date {
+    grid-template-columns: 2.25rem 10rem 2.25rem 2.25rem;
+    gap: 8px;
+  }
+
+  .dm-date > span:first-child {
+    display: none;
+  }
+
+  .dm button.dm-date-label {
+    font-size: 1.5rem;
+  }
+
+  .dm button.dm-date-step {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.5rem;
+  }
+}

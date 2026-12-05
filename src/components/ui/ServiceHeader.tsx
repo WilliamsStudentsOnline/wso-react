@@ -1,5 +1,4 @@
 import React, { ReactNode } from "react";
-import { Link } from "react-router";
 import { StylizedLink } from "./StylizedLink";
 import "./ServiceHeader.css";
 
@@ -28,7 +27,6 @@ export type ServiceTab =
 
 export type ServiceHeaderProps = {
   title: ReactNode;
-  titleTo?: string;
   tabs?: ServiceTab[];
   search?: ReactNode;
   notice?: ReactNode;
@@ -38,7 +36,6 @@ export type ServiceHeaderProps = {
 
 const ServiceHeader = ({
   title,
-  titleTo,
   tabs = [],
   search,
   notice,
@@ -50,7 +47,7 @@ const ServiceHeader = ({
       className={["wso-service-header", className].filter(Boolean).join(" ")}
     >
       <div className="page-head">
-        <h1>{titleTo ? <Link to={titleTo}>{title}</Link> : title}</h1>
+        <h1>{title}</h1>
         {tabs.length > 0 && (
           <ul>
             {tabs.map((tab) => {
