@@ -3589,7 +3589,6 @@
   background: var(--surface-page);
   border: 1px solid var(--border-default);
   border-radius: var(--cp-radius-sm);
-  box-shadow: var(--cp-shadow-pop);
 }
 
 .cp-body input[type="search"]::-webkit-search-cancel-button {

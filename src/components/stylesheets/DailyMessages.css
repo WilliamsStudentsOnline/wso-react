@@ -417,7 +417,6 @@
   background: var(--surface-page);
   border: 1px solid var(--border-default);
   border-radius: 4px;
-  box-shadow: 0 4px 12px var(--shadow);
 }
 
 .dm-tip {
