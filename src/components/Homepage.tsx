@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import "./stylesheets/Homepage.css";
 import BulletinBox from "./views/BulletinsDiscussions/BulletinBox";
-import HomepageSchedule from "./HomepageSchedule";
+import HomepageDailyMessages from "./HomepageDailyMessages";
 
 // Redux Imports
 import { Link, useNavigate } from "react-router";
@@ -259,7 +259,7 @@ const Homepage = () => {
             </h3>
             <BulletinBox />
           </div>
-          <HomepageSchedule />
+          <HomepageDailyMessages />
         </article>
       </div>
     </div>

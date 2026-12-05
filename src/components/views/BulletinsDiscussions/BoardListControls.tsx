@@ -17,24 +17,6 @@ const BoardListControls = ({
 }: BoardListControlsProps) => {
   const allSelected = selectedTypes.length === 0;
 
-  const toggleType = (type: PostType) => {
-    if (allSelected) {
-      onTypesChange([type]);
-      return;
-    }
-    if (selectedTypes.includes(type)) {
-      const next = selectedTypes.filter((t) => t !== type);
-      onTypesChange(next);
-      return;
-    }
-    const next = [...selectedTypes, type];
-    if (next.length === ALL_TYPES.length) {
-      onTypesChange([]);
-      return;
-    }
-    onTypesChange(next);
-  };
-
   return (
     <div className="board-tabs" role="group" aria-label="Filter by type">
       <button
@@ -45,14 +27,14 @@ const BoardListControls = ({
         All
       </button>
       {ALL_TYPES.map((type) => {
-        const active = !allSelected && selectedTypes.includes(type);
+        const active = selectedTypes.length === 1 && selectedTypes[0] === type;
         return (
           <button
             key={type}
             type="button"
             className={`board-tab${active ? " is-active" : ""}`}
             aria-pressed={active}
-            onClick={() => toggleType(type)}
+            onClick={() => onTypesChange([type])}
           >
             {PostTypeName.get(type)}
           </button>

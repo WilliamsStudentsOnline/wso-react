@@ -43,6 +43,9 @@ const FactrakRoutes = lazy(
 );
 const BooktrakMain = lazy(() => import("./views/Booktrak/BooktrakMain"));
 const DiningMain = lazy(() => import("./views/Dining/DiningMain"));
+const DailyMessagesMain = lazy(
+  () => import("./views/DailyMessages/DailyMessagesMain")
+);
 const Error404 = lazy(() => import("./views/Errors/Error404"));
 const Login = lazy(() => import("./Login"));
 const Error403 = lazy(() => import("./views/Errors/Error403"));
@@ -221,6 +224,7 @@ const App = () => {
             element={<Navigate to="/factrak" replace />}
           />
           <Route path="dining/*" element={<DiningMain />} />
+          <Route path="daily-messages/:date?" element={<DailyMessagesMain />} />
           <Route
             path="admin/*"
             element={

@@ -1,0 +1,356 @@
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import dayjs from "dayjs";
+
+import DatePicker from "react-date-picker";
+import "react-date-picker/dist/DatePicker.css";
+import "react-calendar/dist/Calendar.css";
+// after react-date-picker so the theme overrides win
+import "../../stylesheets/DatePicker.css";
+import "../BulletinsDiscussions/BoardFeed.css";
+import "../../stylesheets/DailyMessages.css";
+import { ContentPane, Line, SearchBar, ServiceHeader } from "../../ui";
+import { useAppSelector } from "../../../lib/store";
+import { getCurrUser } from "../../../lib/authSlice";
+import {
+  Audience,
+  DailyMessage,
+  DayResult,
+  Filters,
+  defaultAudience,
+  matches,
+  todayISO,
+  useWeek,
+  weekOf,
+} from "./dailyMessagesData";
+
+const AUDIENCES: { value: Audience | "all"; label: string }[] = [
+  { value: "all", label: "Everyone" },
+  { value: "students", label: "Students" },
+  { value: "faculty", label: "Faculty" },
+  { value: "staff", label: "Staff" },
+];
+
+const KINDS: { value: Filters["kind"]; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "events", label: "Events" },
+  { value: "announcements", label: "Announcements" },
+];
+
+const isISODate = (s?: string) =>
+  !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && dayjs(s).isValid();
+
+const countAll = (d: DayResult) =>
+  (d?.categories ?? []).reduce((n, c) => n + c.messages.length, 0);
+
+const when = (m: DailyMessage, date: string) => {
+  if (!m.event?.start) return "";
+  const start = dayjs(m.event.start);
+  const time = m.event.allDay ? "All day" : start.format("h:mm a");
+  return start.format("YYYY-MM-DD") === date
+    ? time
+    : `${start.format("ddd, MMM D")}, ${time}`;
+};
+
+const MessageRow = ({
+  m,
+  date,
+  open,
+  onToggle,
+}: {
+  m: DailyMessage;
+  date: string;
+  open: boolean;
+  onToggle: () => void;
+}) => {
+  const place = [m.event?.venue, m.event?.room].filter(Boolean).join(", ");
+  const from = m.organizations || m.author.department || m.author.name;
+  const meta = [place, from].filter(Boolean).join(" · ");
+  const textRef = useRef<HTMLDivElement>(null);
+  const [fullHeight, setFullHeight] = useState<number | null>(null);
+
+  // max-height needs a real number to animate between collapsed and open
+  useLayoutEffect(() => {
+    if (open && textRef.current) setFullHeight(textRef.current.scrollHeight);
+  }, [open, m.body]);
+
+  const paragraphs = (m.body || m.summary)
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  return (
+    <li className={`board-list__row dm-row${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="dm-title"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        {m.title}
+      </button>
+      <div className="board-list__line board-list__meta">
+        <span>
+          {meta}
+          {open && m.url && (
+            <a href={m.url} target="_blank" rel="noreferrer">
+              Calendar
+            </a>
+          )}
+          {open && m.moreUrl && (
+            <a href={m.moreUrl} target="_blank" rel="noreferrer">
+              More info
+            </a>
+          )}
+          {open && m.ticketUrl && (
+            <a href={m.ticketUrl} target="_blank" rel="noreferrer">
+              Tickets
+            </a>
+          )}
+        </span>
+        <span className="board-list__date">{when(m, date)}</span>
+      </div>
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+      <div
+        ref={textRef}
+        className="dm-text"
+        style={open && fullHeight ? { maxHeight: fullHeight } : undefined}
+        onClick={open ? undefined : onToggle}
+      >
+        {(open ? paragraphs : paragraphs.slice(0, 1)).map((p, i) => (
+          // eslint-disable-next-line react/no-array-index-key
+          <p key={i}>{p}</p>
+        ))}
+      </div>
+    </li>
+  );
+};
+
+const DailyMessagesMain = () => {
+  const params = useParams();
+  const navigate = useNavigate();
+  const today = todayISO();
+  const date =
+    isISODate(params.date) && params.date! <= today ? params.date! : today;
+  const dates = useMemo(() => weekOf(date), [date]);
+  const { days, loaded, error } = useWeek(dates);
+
+  const [query, setQuery] = useState("");
+  const currUser = useAppSelector(getCurrUser);
+  // null until the user picks, so the default follows login state
+  const [audienceChoice, setAudience] = useState<Filters["audience"] | null>(
+    null
+  );
+  const audience = audienceChoice ?? defaultAudience(currUser?.type);
+  const [kind, setKind] = useState<Filters["kind"]>("all");
+  const [openIds, setOpenIds] = useState<Set<number>>(new Set());
+
+  const base = { query, audience, kind };
+  const go = (d: string) => {
+    setOpenIds(new Set());
+    navigate(`/daily-messages/${d}`);
+  };
+  const day = days[date];
+  const groups = (day?.categories ?? []).map((c) => ({
+    name: c.name,
+    messages: c.messages.filter((m) => matches(m, base)),
+  }));
+  const visible = groups.filter((g) => g.messages.length > 0);
+
+  const toggle = (id: number) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const renderList = () => {
+    if (!loaded) {
+      return (
+        <ul className="board-list">
+          {[...Array(8)].map((_, i) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <li className="board-list__row" key={i}>
+              <Line width="50%" />
+              <Line width="70%" />
+              <Line width="30%" />
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    if (!day || countAll(day) === 0) {
+      return (
+        <p className="dm-empty">
+          We don&apos;t have any daily messages for this day.
+        </p>
+      );
+    }
+    if (visible.length === 0) {
+      return (
+        <p className="dm-empty">
+          No messages match these filters.{" "}
+          <button
+            type="button"
+            className="board-text-btn"
+            onClick={() => {
+              setQuery("");
+              setAudience("all");
+              setKind("all");
+            }}
+          >
+            Clear filters
+          </button>
+        </p>
+      );
+    }
+    return visible.map((g) => (
+      <div key={g.name} className="dm-group">
+        <h3>
+          {g.name}
+          <span className="dm-group-count">({g.messages.length})</span>
+        </h3>
+        <ul className="board-list">
+          {g.messages.map((m) => (
+            <MessageRow
+              key={m.id}
+              m={m}
+              date={date}
+              open={openIds.has(m.id)}
+              onToggle={() => toggle(m.id)}
+            />
+          ))}
+        </ul>
+      </div>
+    ));
+  };
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const step = (n: number) => {
+    const next = dayjs(date).add(n, "day").format("YYYY-MM-DD");
+    if (next <= today) go(next);
+  };
+
+  return (
+    <>
+      <ServiceHeader title="Daily Messages" titleTo="/daily-messages" />
+      <ContentPane>
+        <section className="board-feed dm">
+          <div className="dm-date">
+            <span aria-hidden />
+            <button
+              type="button"
+              className="dm-date-step"
+              aria-label="Previous day"
+              onClick={() => step(-1)}
+            >
+              <span aria-hidden="true">‹</span>
+            </button>
+            <div className="dm-date-pick">
+              <button
+                type="button"
+                className="dm-date-label"
+                aria-label="Pick a date"
+                aria-expanded={pickerOpen}
+                onClick={() => setPickerOpen((o) => !o)}
+              >
+                <span
+                  className={
+                    date === today
+                      ? "dm-date-name dm-date-name--today"
+                      : "dm-date-name"
+                  }
+                >
+                  {dayjs(date).format("ddd, MMM. D")}
+                </span>
+                <span className="dm-date-caret">▾</span>
+              </button>
+              <DatePicker
+                className="dm-date-picker"
+                isOpen={pickerOpen}
+                onCalendarClose={() => setPickerOpen(false)}
+                value={dayjs(date).toDate()}
+                maxDate={dayjs(today).toDate()}
+                clearIcon={null}
+                calendarIcon={null}
+                onChange={(value) => {
+                  if (value instanceof Date)
+                    go(dayjs(value).format("YYYY-MM-DD"));
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              className="dm-date-step"
+              aria-label="Next day"
+              disabled={date >= today}
+              onClick={() => step(1)}
+            >
+              <span aria-hidden="true">›</span>
+            </button>
+            <button
+              type="button"
+              className="dm-date-step dm-date-step--jump"
+              aria-label="Jump to today"
+              title="Today"
+              disabled={date >= today}
+              onClick={() => go(today)}
+            >
+              <span aria-hidden="true">»</span>
+            </button>
+          </div>
+
+          <div className="dm-controls">
+            <SearchBar
+              id="dm-search"
+              className="dm-search"
+              hideSubmit
+              value={query}
+              onChange={setQuery}
+              onSubmit={(e) => e.preventDefault()}
+              placeholder="Search titles, senders, places"
+            />
+            <label className="dm-field">
+              <span className="dm-field-label">Audience</span>
+              <select
+                value={audience}
+                onChange={(e) =>
+                  setAudience(e.target.value as Filters["audience"])
+                }
+              >
+                {AUDIENCES.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="dm-field">
+              <span className="dm-field-label">Type</span>
+              <select
+                value={kind}
+                onChange={(e) => setKind(e.target.value as Filters["kind"])}
+              >
+                {KINDS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {renderList()}
+          <p className="dm-footer">
+            {error && `${error} `}
+            {day?.updateTime &&
+              `Last updated ${dayjs(day.updateTime).format("MMM D, h:mm a")}.`}
+          </p>
+        </section>
+      </ContentPane>
+    </>
+  );
+};
+
+export default DailyMessagesMain;
