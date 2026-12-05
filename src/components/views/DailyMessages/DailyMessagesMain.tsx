@@ -1,5 +1,16 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import dayjs from "dayjs";
 
 import DatePicker from "react-date-picker";
@@ -114,7 +125,10 @@ const MessageRow = ({
   };
 
   return (
-    <li className={`board-list__row dm-row${open ? " is-open" : ""}`}>
+    <li
+      id={`m-${m.id}`}
+      className={`board-list__row dm-row${open ? " is-open" : ""}`}
+    >
       <div className="dm-title-row">
         <button
           type="button"
@@ -201,7 +215,11 @@ const DailyMessagesMain = () => {
   const [kind, setKind] = useState<Filters["kind"]>(
     KINDS.find((k) => k.value === searchParams.get("type"))?.value ?? "all"
   );
-  const [openIds, setOpenIds] = useState<Set<number>>(new Set());
+  const location = useLocation();
+  const linkedId = Number(location.hash.match(/^#m-(\d+)$/)?.[1]) || null;
+  const [openIds, setOpenIds] = useState<Set<number>>(
+    new Set(linkedId ? [linkedId] : [])
+  );
 
   const base = { query, audience, kind };
   const go = (d: string) => {
@@ -209,6 +227,11 @@ const DailyMessagesMain = () => {
     navigate(`/daily-messages/${d}${carry()}`);
   };
   const day = days[date];
+
+  useEffect(() => {
+    if (loaded && linkedId)
+      document.getElementById(`m-${linkedId}`)?.scrollIntoView();
+  }, [loaded, linkedId]);
   const groups = (day?.categories ?? []).map((c) => ({
     name: c.name,
     messages: c.messages.filter((m) => matches(m, base)),

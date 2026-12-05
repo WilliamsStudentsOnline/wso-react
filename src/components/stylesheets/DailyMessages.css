@@ -287,6 +287,18 @@
   margin-top: 0.1rem;
 }
 
+.dm-row {
+  scroll-margin-top: 4rem;
+}
+
+.dm .dm-cal-event {
+  cursor: pointer;
+}
+
+.dm .dm-cal-event:hover {
+  color: var(--brand-primary);
+}
+
 .dm-title-row {
   display: flex;
   align-items: flex-start;

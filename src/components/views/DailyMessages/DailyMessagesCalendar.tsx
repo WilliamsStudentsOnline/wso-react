@@ -126,34 +126,39 @@ const buildCells = (
 ) => {
   const cells: Record<string, Cell> = {};
   const seen: Record<string, Set<number>> = {};
+  // day whose list shows the event (its own day when listed there)
+  const homes: Record<number, string> = {};
+  const listed: Record<string, Set<number>> = {};
   dates.forEach((d) => {
     cells[d] = { events: [] };
     seen[d] = new Set();
+    listed[d] = new Set([
+      ...(data.days[d]?.categories ?? []).flatMap((c) =>
+        c.messages.map((m) => m.id)
+      ),
+      ...(data.events[d]?.events ?? []).map((e) => e.id),
+    ]);
   });
-  const addEvent = (m: DailyMessage) => {
+  const addEvent = (m: DailyMessage, source: string) => {
     if (!m.event?.start || !matches(m, filters)) return;
     const d = dayjs(m.event.start).format("YYYY-MM-DD");
     if (!cells[d] || seen[d].has(m.id)) return;
     seen[d].add(m.id);
     cells[d].events.push(m);
+    homes[m.id] = listed[d].has(m.id) ? d : source;
   };
   dates.forEach((d) => {
-    const messages = (data.days[d]?.categories ?? []).flatMap(
-      (c) => c.messages
-    );
-    messages.forEach(addEvent);
-    (data.events[d]?.events ?? []).forEach((e) => {
-      if (!e.event?.start || !matches(e, filters) || seen[d].has(e.id)) return;
-      seen[d].add(e.id);
-      cells[d].events.push(e);
-    });
+    (data.days[d]?.categories ?? [])
+      .flatMap((c) => c.messages)
+      .forEach((m) => addEvent(m, d));
+    (data.events[d]?.events ?? []).forEach((e) => addEvent(e, d));
   });
   Object.values(cells).forEach((c) =>
     c.events.sort((a, b) =>
       (a.event?.start ?? "").localeCompare(b.event?.start ?? "")
     )
   );
-  return cells;
+  return { cells, homes };
 };
 
 const weekLabel = (start: dayjs.Dayjs) => {
@@ -196,7 +201,8 @@ const DailyMessagesCalendar = ({
   const { audience, setAudience, carry } = useAudience();
   const [query, setQuery] = useState("");
   const filters = { query, audience, kind: "all" as const };
-  const cells = data ? buildCells(dates, data, filters) : null;
+  const built = data ? buildCells(dates, data, filters) : null;
+  const cells = built?.cells;
 
   const pathFor = (d: dayjs.Dayjs) =>
     week
@@ -318,7 +324,18 @@ const DailyMessagesCalendar = ({
                       focusable={false}
                       text={tipFor(e)}
                     >
-                      <span className="dm-cal-event">
+                      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+                      <span
+                        className="dm-cal-event"
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          navigate(
+                            `/daily-messages/${built?.homes[e.id] ?? d}${carry({
+                              type: "events",
+                            })}#m-${e.id}`
+                          );
+                        }}
+                      >
                         <span className="dm-cal-time">{chipTime(e)}</span>{" "}
                         {e.title}
                         {week && e.event?.venue && (
