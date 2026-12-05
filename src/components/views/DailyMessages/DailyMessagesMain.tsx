@@ -11,15 +11,13 @@ import "../BulletinsDiscussions/BoardFeed.css";
 import "../../stylesheets/DailyMessages.css";
 import { ContentPane, Line, SearchBar } from "../../ui";
 import { DailyMessagesHeader } from "./DailyMessagesCalendar";
-import { useAppSelector } from "../../../lib/store";
 import { sanitizeHtml } from "./sanitizeHtml";
-import { getCurrUser } from "../../../lib/authSlice";
+import { useAudience } from "./useAudience";
 import {
   Audience,
   DailyMessage,
   DayResult,
   Filters,
-  defaultAudience,
   matches,
   todayISO,
   useWeek,
@@ -198,12 +196,7 @@ const DailyMessagesMain = () => {
   const { days, loaded, error } = useWeek(dates);
 
   const [query, setQuery] = useState("");
-  const currUser = useAppSelector(getCurrUser);
-  // null until user picks
-  const [audienceChoice, setAudience] = useState<Filters["audience"] | null>(
-    null
-  );
-  const audience = audienceChoice ?? defaultAudience(currUser?.type);
+  const { audience, setAudience, carry } = useAudience();
   const [searchParams] = useSearchParams();
   const [kind, setKind] = useState<Filters["kind"]>(
     KINDS.find((k) => k.value === searchParams.get("type"))?.value ?? "all"
@@ -213,7 +206,7 @@ const DailyMessagesMain = () => {
   const base = { query, audience, kind };
   const go = (d: string) => {
     setOpenIds(new Set());
-    navigate(`/daily-messages/${d}`);
+    navigate(`/daily-messages/${d}${carry()}`);
   };
   const day = days[date];
   const groups = (day?.categories ?? []).map((c) => ({
@@ -299,7 +292,7 @@ const DailyMessagesMain = () => {
 
   return (
     <>
-      <DailyMessagesHeader view="list" />
+      <DailyMessagesHeader view="list" query={carry()} />
       <ContentPane>
         <section className="board-feed dm">
           <div className="dm-date">

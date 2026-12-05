@@ -3,28 +3,29 @@ import { useNavigate, useParams } from "react-router";
 import dayjs from "dayjs";
 
 import "../../stylesheets/DailyMessages.css";
-import { ContentPane, ServiceHeader } from "../../ui";
-import { useAppSelector } from "../../../lib/store";
-import { getCurrUser } from "../../../lib/authSlice";
+import { ContentPane, SearchBar, ServiceHeader } from "../../ui";
+import { useAudience } from "./useAudience";
+import Tooltip from "../CoursesPreview/Tooltip";
 import {
   DailyMessage,
   DayResult,
   EventsDay,
   Filters,
-  defaultAudience,
   fetchDay,
   fetchEvents,
   matches,
   todayISO,
 } from "./dailyMessagesData";
 
-const MAX_CHIPS = 3;
+const MAX_CHIPS = 5;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export const DailyMessagesHeader = ({
   view,
+  query = "",
 }: {
   view: "list" | "calendar";
+  query?: string;
 }) => {
   const navigate = useNavigate();
   return (
@@ -36,14 +37,14 @@ export const DailyMessagesHeader = ({
           id: "list",
           label: "Day",
           active: view === "list",
-          onClick: () => navigate("/daily-messages"),
+          onClick: () => navigate(`/daily-messages${query}`),
         },
         {
           type: "button",
           id: "calendar",
           label: "Month",
           active: view === "calendar",
-          onClick: () => navigate("/daily-messages/calendar"),
+          onClick: () => navigate(`/daily-messages/calendar${query}`),
         },
       ]}
     />
@@ -60,6 +61,19 @@ const gridOf = (month: dayjs.Dayjs) => {
 };
 
 type Cell = { events: DailyMessage[] };
+
+const chipTime = (e: DailyMessage) =>
+  e.event?.allDay
+    ? "All day"
+    : dayjs(e.event!.start).format("h:mma").replace(":00", "");
+
+const tipFor = (e: DailyMessage) => {
+  const when = e.event?.allDay
+    ? "All day"
+    : e.event?.timeFormatted || chipTime(e);
+  const where = [e.event?.venue, e.event?.room].filter(Boolean).join(", ");
+  return [e.title, [when, where].filter(Boolean).join(" · ")].join("\n");
+};
 
 const useMonth = (dates: string[]) => {
   const key = dates.join(",");
@@ -137,22 +151,19 @@ const DailyMessagesCalendar = () => {
   const dates = useMemo(() => gridOf(month), [month.format("YYYY-MM")]);
   const data = useMonth(dates);
 
-  const currUser = useAppSelector(getCurrUser);
-  const [audienceChoice, setAudience] = useState<Filters["audience"] | null>(
-    null
-  );
-  const audience = audienceChoice ?? defaultAudience(currUser?.type);
-  const filters = { query: "", audience, kind: "all" as const };
+  const { audience, setAudience, carry } = useAudience();
+  const [query, setQuery] = useState("");
+  const filters = { query, audience, kind: "all" as const };
   const cells = data ? buildCells(dates, data, filters) : null;
 
   const goMonth = (n: number) =>
     navigate(
-      `/daily-messages/calendar/${month.add(n, "month").format("YYYY-MM")}`
+      `/daily-messages/calendar/${month.add(n, "month").format("YYYY-MM")}${carry()}`
     );
 
   return (
     <>
-      <DailyMessagesHeader view="calendar" />
+      <DailyMessagesHeader view="calendar" query={carry()} />
       <ContentPane>
         <section className="board-feed dm">
           <div className="dm-date">
@@ -186,12 +197,37 @@ const DailyMessagesCalendar = () => {
               aria-label="This month"
               title="This month"
               disabled={month.isSame(dayjs(), "month")}
-              onClick={() => navigate("/daily-messages/calendar")}
+              onClick={() => navigate(`/daily-messages/calendar${carry()}`)}
             >
               <span aria-hidden="true">»</span>
             </button>
           </div>
 
+          <div className="dm-controls">
+            <SearchBar
+              id="dm-cal-search"
+              className="dm-search"
+              hideSubmit
+              value={query}
+              onChange={setQuery}
+              onSubmit={(e) => e.preventDefault()}
+              placeholder="Search events"
+            />
+            <label className="dm-field">
+              <span>Audience</span>
+              <select
+                value={audience}
+                onChange={(e) =>
+                  setAudience(e.target.value as Filters["audience"])
+                }
+              >
+                <option value="all">Everyone</option>
+                <option value="students">Students</option>
+                <option value="faculty">Faculty</option>
+                <option value="staff">Staff</option>
+              </select>
+            </label>
+          </div>
           <div className="dm-cal" role="grid" aria-busy={!cells}>
             {WEEKDAYS.map((w) => (
               <div key={w} className="dm-cal-head" role="columnheader">
@@ -217,20 +253,23 @@ const DailyMessagesCalendar = () => {
                   aria-label={`${dayjs(d).format("dddd, MMMM D")}: ${
                     cell ? `${cell.events.length} events` : "loading"
                   }`}
-                  onClick={() => navigate(`/daily-messages/${d}?type=events`)}
+                  onClick={() =>
+                    navigate(`/daily-messages/${d}${carry({ type: "events" })}`)
+                  }
                 >
                   <span className="dm-cal-num">{dayjs(d).date()}</span>
                   {cell?.events.slice(0, MAX_CHIPS).map((e) => (
-                    <span key={e.id} className="dm-cal-event">
-                      <span className="dm-cal-time">
-                        {e.event?.allDay
-                          ? "All day"
-                          : dayjs(e.event!.start)
-                              .format("h:mma")
-                              .replace(":00", "")}
-                      </span>{" "}
-                      {e.title}
-                    </span>
+                    <Tooltip
+                      key={e.id}
+                      contents
+                      focusable={false}
+                      text={tipFor(e)}
+                    >
+                      <span className="dm-cal-event">
+                        <span className="dm-cal-time">{chipTime(e)}</span>{" "}
+                        {e.title}
+                      </span>
+                    </Tooltip>
                   ))}
                   {extra > 0 && (
                     <span className="dm-cal-more">+{extra} more</span>
@@ -238,23 +277,6 @@ const DailyMessagesCalendar = () => {
                 </button>
               );
             })}
-          </div>
-
-          <div className="dm-controls dm-controls--end">
-            <label className="dm-field">
-              <span>Audience</span>
-              <select
-                value={audience}
-                onChange={(e) =>
-                  setAudience(e.target.value as Filters["audience"])
-                }
-              >
-                <option value="all">Everyone</option>
-                <option value="students">Students</option>
-                <option value="faculty">Faculty</option>
-                <option value="staff">Staff</option>
-              </select>
-            </label>
           </div>
         </section>
       </ContentPane>
