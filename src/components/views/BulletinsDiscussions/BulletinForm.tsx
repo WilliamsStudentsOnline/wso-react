@@ -47,6 +47,7 @@ const BulletinForm = () => {
     Array(POLL_SLOTS).fill("")
   );
   const [pollCloses, updatePollCloses] = useState<Date | null>(null);
+  const [repliesEnabled, updateRepliesEnabled] = useState(true);
   const [errors, updateErrors] = useState<string[]>([]);
   const editing = Boolean(params.bulletinID);
 
@@ -60,6 +61,7 @@ const BulletinForm = () => {
         if (!thread) return;
 
         updateBody(thread.body ?? "");
+        updateRepliesEnabled(thread.repliesEnabled !== false);
         if (thread.type === PostType.Rides || thread.type === "ride") {
           updateType(PostType.Rides);
           updateSource(thread.ride?.source ?? "");
@@ -147,11 +149,10 @@ const BulletinForm = () => {
 
       if (type === PostType.Rides) {
         const rideParams = {
-          type: apiType,
           title: `${source} to ${destination}`,
           body,
           startsAt: dateAdjusted.toISOString(),
-          repliesEnabled: true,
+          repliesEnabled,
           ride: {
             offeringRide: offer,
             source,
@@ -163,13 +164,15 @@ const BulletinForm = () => {
               Number(params.bulletinID),
               rideParams
             )
-          : await wso.boardService.createBoardThread(rideParams);
+          : await wso.boardService.createBoardThread({
+              ...rideParams,
+              type: apiType,
+            });
       } else {
         const bulletinParams = {
-          type: apiType,
           title,
           body,
-          repliesEnabled: true,
+          repliesEnabled,
           ...(type !== PostType.Discussions
             ? { startsAt: dateAdjusted.toISOString() }
             : {}),
@@ -189,7 +192,10 @@ const BulletinForm = () => {
               Number(params.bulletinID),
               bulletinParams
             )
-          : await wso.boardService.createBoardThread(bulletinParams);
+          : await wso.boardService.createBoardThread({
+              ...bulletinParams,
+              type: apiType,
+            });
       }
 
       const created = response?.data;
@@ -423,6 +429,19 @@ const BulletinForm = () => {
 
           {type === PostType.Rides ? null : startDateField()}
           {pollToggle()}
+
+          <div className="field">
+            <div className="board-tabs">
+              <button
+                type="button"
+                className={`board-tab${repliesEnabled ? " is-active" : ""}`}
+                aria-pressed={repliesEnabled}
+                onClick={() => updateRepliesEnabled((prev) => !prev)}
+              >
+                {repliesEnabled ? "Replies enabled" : "Replies disabled"}
+              </button>
+            </div>
+          </div>
 
           <div className="board-form__actions">
             <input
