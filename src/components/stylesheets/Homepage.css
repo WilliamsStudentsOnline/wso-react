@@ -610,7 +610,7 @@ input[type="submit"] {
 }
 
 .homepage-dining-col-hours {
-  width: 8rem;
+  width: 8.7rem;
 }
 
 .homepage-dining-cell-summary {
@@ -640,7 +640,9 @@ button.homepage-dining-slot-btn {
   min-width: 1.5rem !important;
   height: 1.5rem !important;
   margin: 0 !important;
-  padding: 0 !important;
+  /* glyph ink sits ~1.75px low in the line box */
+  padding: 0 0 0.22rem !important;
+  box-sizing: border-box !important;
   border: none !important;
   border-radius: 999px !important;
   background: transparent !important;
