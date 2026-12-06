@@ -575,6 +575,10 @@ const HomepageDiningHours = () => {
   const showSnarRow =
     !!whitmansLateNight && isLateNightOpen(now, whitmansLateNight.meal);
 
+  const shownVendors = vendors.filter((vendor) =>
+    slots.some((slot) => findMealForSlot(vendor, slot))
+  );
+
   if (error) return <p>Unable to load dining hours.</p>;
   if (loading) return <HomepageDiningSkeleton />;
   if (vendors.length === 0) {
@@ -627,7 +631,7 @@ const HomepageDiningHours = () => {
           </tr>
         </thead>
         <tbody>
-          {vendors.map((vendor) => {
+          {shownVendors.map((vendor) => {
             const isWhitmansWithSnar =
               showSnarRow &&
               !!whitmansLateNight &&
