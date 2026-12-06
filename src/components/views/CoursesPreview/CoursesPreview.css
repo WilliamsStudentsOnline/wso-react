@@ -2823,7 +2823,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: calc(var(--site-nav-item-height, 3rem) + 1rem) 1rem 1rem;
   box-sizing: border-box;
   pointer-events: none;
 }

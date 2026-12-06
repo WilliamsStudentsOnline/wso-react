@@ -129,6 +129,8 @@ export const weekOf = (date: string): string[] => {
 };
 
 export const todayISO = () => dayjs().format("YYYY-MM-DD");
+// events-update writes 60 days ahead
+export const lastISO = () => dayjs().add(60, "day").format("YYYY-MM-DD");
 
 export const useWeek = (dates: string[]) => {
   const key = dates.join(",");
@@ -137,8 +139,8 @@ export const useWeek = (dates: string[]) => {
 
   useEffect(() => {
     let live = true;
-    const today = todayISO();
-    const wanted = dates.filter((d) => d <= today);
+    const last = lastISO();
+    const wanted = dates.filter((d) => d <= last);
     setError(null);
     Promise.allSettled(wanted.map(fetchFolded)).then((results) => {
       if (!live) return;
@@ -149,7 +151,7 @@ export const useWeek = (dates: string[]) => {
         else failed = true;
       });
       dates
-        .filter((d) => d > today)
+        .filter((d) => d > last)
         .forEach((d) => {
           next[d] = null;
         });

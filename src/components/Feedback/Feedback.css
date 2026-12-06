@@ -24,12 +24,12 @@ button.floating-button-link.feedback-fab {
 
 .feedback-modal {
   position: fixed;
-  top: 50%;
+  top: calc(50% + var(--site-nav-item-height, 3rem) / 2);
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 701;
   width: min(28rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
+  max-height: calc(100vh - var(--site-nav-item-height, 3rem) - 2rem);
   overflow: auto;
   box-sizing: border-box;
   padding: 1rem 1.15rem 0.75rem;

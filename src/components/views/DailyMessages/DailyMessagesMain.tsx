@@ -28,6 +28,7 @@ import {
   Filters,
   matches,
   todayISO,
+  lastISO,
   useWeek,
   weekOf,
 } from "./dailyMessagesData";
@@ -179,8 +180,9 @@ const DailyMessagesMain = () => {
   const params = useParams();
   const navigate = useNavigate();
   const today = todayISO();
+  const last = lastISO();
   const date =
-    isISODate(params.date) && params.date! <= today ? params.date! : today;
+    isISODate(params.date) && params.date! <= last ? params.date! : today;
   const dates = useMemo(() => weekOf(date), [date]);
   const { days, loaded, error } = useWeek(dates);
 
@@ -289,7 +291,7 @@ const DailyMessagesMain = () => {
   const picker = usePicker();
   const step = (n: number) => {
     const next = dayjs(date).add(n, "day").format("YYYY-MM-DD");
-    if (next <= today) go(next);
+    if (next <= last) go(next);
   };
 
   return (
@@ -332,7 +334,7 @@ const DailyMessagesMain = () => {
                   isOpen={picker.open}
                   onCalendarClose={picker.close}
                   value={dayjs(date).toDate()}
-                  maxDate={dayjs(today).toDate()}
+                  maxDate={dayjs(last).toDate()}
                   clearIcon={null}
                   calendarIcon={null}
                   onChange={(value) => {
@@ -345,7 +347,7 @@ const DailyMessagesMain = () => {
                 type="button"
                 className="dm-date-step"
                 aria-label="Next day"
-                disabled={date >= today}
+                disabled={date >= last}
                 onClick={() => step(1)}
               >
                 <span aria-hidden="true">›</span>
@@ -355,7 +357,7 @@ const DailyMessagesMain = () => {
                 className="dm-date-step dm-date-step--jump"
                 aria-label="Jump to today"
                 title="Today"
-                disabled={date >= today}
+                disabled={date === today}
                 onClick={() => go(today)}
               >
                 <span aria-hidden="true">»</span>
