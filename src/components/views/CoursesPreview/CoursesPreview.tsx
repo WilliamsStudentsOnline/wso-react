@@ -30,6 +30,8 @@ import TermHeader, { ALL_TERMS } from "./TermHeader";
 import MyCoursesView from "./MyCoursesView";
 import MyReviews from "./MyReviews";
 import FactrakPolicy from "./FactrakPolicy";
+import RecentReviews from "./RecentReviews";
+
 import {
   MyCoursesContext,
   termOf,
@@ -266,7 +268,9 @@ const ChipGroup = <T extends string | number>({
   </div>
 );
 
-const CoursesPreview = ({ policy = false }: { policy?: boolean }) => {
+export type ExtraPage = "policy" | "recent";
+
+const CoursesPreview = ({ page }: { page?: ExtraPage }) => {
   const wso = useAppSelector(getWSO);
   const [mode, setMode] = useSessionChoice<Mode>(MODE_KEY, MODES, "browse");
   const [error, setError] = useState<string | null>(null);
@@ -708,7 +712,7 @@ const CoursesPreview = ({ policy = false }: { policy?: boolean }) => {
   const moreCount = advancedFilterCount(filters);
 
   const switchMode = (next: Mode) => {
-    if (onPage || policy) navigate(coursesPath);
+    if (onPage || page) navigate(coursesPath);
     setMode(next);
     rows.close();
     if (next !== mode) scrollPageTo(0);
@@ -925,35 +929,42 @@ const CoursesPreview = ({ policy = false }: { policy?: boolean }) => {
               type: "button",
               id: "browse",
               label: "Catalog",
-              active: !policy && mode === "browse",
+              active: !page && mode === "browse",
               onClick: () => switchMode("browse"),
             },
             {
               type: "button",
               id: "departments",
               label: "Departments",
-              active: !policy && mode === "departments",
+              active: !page && mode === "departments",
               onClick: () => switchMode("departments"),
+            },
+            {
+              type: "button",
+              id: "recent",
+              label: "Recent",
+              active: page === "recent",
+              onClick: () => navigate(`${coursesPath}/recent`),
             },
             {
               type: "button",
               id: "mine",
               label: "Your courses",
-              active: !policy && mode === "mine",
+              active: !page && mode === "mine",
               onClick: () => switchMode("mine"),
             },
             {
               type: "button",
               id: "reviews",
               label: "Your reviews",
-              active: !policy && mode === "reviews",
+              active: !page && mode === "reviews",
               onClick: () => switchMode("reviews"),
             },
             {
               type: "button",
               id: "policy",
               label: "Policy",
-              active: policy,
+              active: page === "policy",
               onClick: () => navigate(`${coursesPath}/policy`),
             },
           ]}
@@ -994,8 +1005,13 @@ const CoursesPreview = ({ policy = false }: { policy?: boolean }) => {
               />
             </div>
           )}
-          {policy && <FactrakPolicy />}
-          <div className="cp-body" hidden={onPage || policy}>
+          {page === "policy" && <FactrakPolicy />}
+          {page === "recent" && (
+            <div className="cp-body">
+              <RecentReviews />
+            </div>
+          )}
+          <div className="cp-body" hidden={onPage || !!page}>
             {error && (
               <p className="cp-error" role="alert">
                 {error}{" "}
@@ -1454,18 +1470,14 @@ const CoursesPreview = ({ policy = false }: { policy?: boolean }) => {
 const loadMotionFeatures = () =>
   import("./motionFeatures").then((mod) => mod.default);
 
-const CoursesPreviewWithMyCourses = ({
-  policy = false,
-}: {
-  policy?: boolean;
-}) => {
+const CoursesPreviewWithMyCourses = ({ page }: { page?: ExtraPage }) => {
   const wso = useAppSelector(getWSO);
   const myCourses = useMyCoursesState(wso);
   return (
     <MotionConfig reducedMotion="user">
       <LazyMotion features={loadMotionFeatures} strict>
         <MyCoursesContext.Provider value={myCourses}>
-          <CoursesPreview policy={policy} />
+          <CoursesPreview page={page} />
         </MyCoursesContext.Provider>
       </LazyMotion>
     </MotionConfig>

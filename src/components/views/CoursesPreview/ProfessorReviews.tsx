@@ -29,7 +29,7 @@ type ProfessorReviewsProps = {
   onLoaded?: () => void;
 };
 
-const courseTitle = (r: ModelsFactrakSurvey) => {
+export const courseTitle = (r: ModelsFactrakSurvey) => {
   const area = r.course && r.course.areaOfStudy;
   const code = r.course
     ? [
