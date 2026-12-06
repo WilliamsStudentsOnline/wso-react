@@ -558,22 +558,25 @@ const HomepageDiningHours = () => {
   );
 
   const allSlots = useMemo(() => activeSlotsForVendors(vendors), [vendors]);
+  const whitmansLateNight = useMemo(
+    () => findWhitmansLateNight(vendors),
+    [vendors]
+  );
+  const lateNightOpen =
+    !!whitmansLateNight && isLateNightOpen(now, whitmansLateNight.meal);
   const [pickedSlot, setPickedSlot] = useState<DiningMealSlot | null>(null);
-  const slots = useMemo(() => {
+  const slots = useMemo((): DiningMealSlot[] => {
     if (pickedSlot && allSlots.includes(pickedSlot)) return [pickedSlot];
+    // snar lives under dinner, so keep dinner up while it's open
+    if (lateNightOpen && allSlots.includes("dinner")) return ["dinner"];
     return featuredSlotsForVendors(vendors, now);
-  }, [vendors, now, allSlots, pickedSlot]);
+  }, [vendors, now, allSlots, pickedSlot, lateNightOpen]);
   const slotIndex = slots.length === 1 ? allSlots.indexOf(slots[0]) : -1;
   const stepSlot = (delta: number) => {
     const next = allSlots[slotIndex + delta];
     if (next) setPickedSlot(next);
   };
-  const whitmansLateNight = useMemo(
-    () => findWhitmansLateNight(vendors),
-    [vendors]
-  );
-  const showSnarRow =
-    !!whitmansLateNight && isLateNightOpen(now, whitmansLateNight.meal);
+  const showSnarRow = lateNightOpen && slots.includes("dinner");
 
   if (error) return <p>Unable to load dining hours.</p>;
   if (loading) return <HomepageDiningSkeleton />;

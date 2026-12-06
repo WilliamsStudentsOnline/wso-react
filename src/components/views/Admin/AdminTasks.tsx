@@ -526,7 +526,7 @@ const AdminTasks = () => {
             startsOpen={factrakGroups.length > 0}
           >
             {factrakGroups.length === 0 ? (
-              <p className="admin-tasks__empty">No open Factrak reviews.</p>
+              <p className="admin-tasks__empty">No flagged Factrak reviews.</p>
             ) : (
               factrakGroups.map(renderFactrakGroup)
             )}
@@ -545,24 +545,24 @@ const AdminTasks = () => {
           </AdminTaskSection>
 
           <AdminTaskSection
-            title="Photo reports"
+            title="Profile photos"
             count={photoGroups.length}
             startsOpen={photoGroups.length > 0}
           >
             {photoGroups.length === 0 ? (
-              <p className="admin-tasks__empty">No open photo reports.</p>
+              <p className="admin-tasks__empty">No flagged profile photos.</p>
             ) : (
               photoGroups.map(renderPhotoGroup)
             )}
           </AdminTaskSection>
 
           <AdminTaskSection
-            title="Bulletin flags"
+            title="Bulletin posts"
             count={boardGroups.length}
             startsOpen={boardGroups.length > 0}
           >
             {boardGroups.length === 0 ? (
-              <p className="admin-tasks__empty">No open bulletin flags.</p>
+              <p className="admin-tasks__empty">No flagged bulletin posts.</p>
             ) : (
               boardGroups.map(renderBoardGroup)
             )}
@@ -575,7 +575,7 @@ const AdminTasks = () => {
           >
             {exemptionGroups.length === 0 ? (
               <p className="admin-tasks__empty">
-                No open Factrak deficit exemptions.
+                No open Factrak deficit exemption requests.
               </p>
             ) : (
               exemptionGroups.map(renderExemptionGroup)
