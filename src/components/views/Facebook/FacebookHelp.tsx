@@ -307,13 +307,13 @@ const FacebookHelp = () => {
           <p>
             With the tools we have thus far, there are still some searches which
             would be difficult or annoying to do. For example, try to find all
-            the people named Ephraim who live in Currier Quad (East,
-            Fayerweather, Morgan, Lehman). Since the AND operators take
+            the people named Ephraim who live in Currier Quad (Currier,
+            Fayerweather, Fitch, Prospect). Since the AND operators take
             precedence over the OR operators, we would have to type:
           </p>
           <pre className="code">
-            name:Ephraim AND dorm:Lehman OR name:Ephraim AND dorm:Morgan OR
-            name:Ephraim OR dorm:Fayerweather OR name:Ephraim AND dorm:East
+            name:Ephraim AND dorm:Currier OR name:Ephraim AND dorm:Fayerweather
+            OR name:Ephraim AND dorm:Fitch OR name:Ephraim AND dorm:Prospect
           </pre>
           <br />
 
