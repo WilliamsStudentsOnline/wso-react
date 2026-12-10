@@ -9,7 +9,7 @@ const TERM_DATES: Record<number, { start: string; end: string }> = {
 };
 
 const GOOGLE_CLIENT_ID =
-  "99903103727-mcppob91tlqitcd7g11ud46vg0gr90im.apps.googleusercontent.com";
+  "840222567498-3r8poopq81offvj6rep41jhjvgbtom4u.apps.googleusercontent.com";
 const TZ = "America/New_York";
 
 const BYDAY: Record<string, string> = {
