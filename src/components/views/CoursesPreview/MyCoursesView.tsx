@@ -923,7 +923,7 @@ const MyCoursesView = ({
       <section className="cp-mine-section">
         {(remember.length > 0 || noSection.length > 0) && (
           <div className="cp-tt-note">
-            <h3>Just a note</h3>
+            <h3>Missing sections</h3>
             {remember.length > 0 && (
               <>
                 <p>Remember to include:</p>

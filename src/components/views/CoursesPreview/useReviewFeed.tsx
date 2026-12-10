@@ -141,7 +141,7 @@ export const ReviewFeed = ({
             aria-expanded={olderOpen}
             onClick={() => setOlderOpen(!olderOpen)}
           >
-            {plural(unconfirmed.length, "review")} {mismatch}{" "}
+            {plural(unconfirmed.length, "historical review")} {mismatch}{" "}
             <span aria-hidden="true">{olderOpen ? "▴" : "▾"}</span>
           </button>
           {olderOpen && (

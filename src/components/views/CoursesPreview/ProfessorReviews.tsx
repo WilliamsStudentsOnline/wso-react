@@ -117,9 +117,7 @@ const ProfessorReviews = ({
       <ReviewFeed
         feed={feed}
         empty={crseID ? "No reviews for this course yet." : "No reviews yet."}
-        mismatch={`filed under ${
-          crseID ? "this course's code" : "courses"
-        } we couldn't match to their teaching`}
+        mismatch="we aren't sure about"
         renderReview={(r) => <ProfessorReview key={r.id} review={r} />}
         hide={mineIDs}
       />
