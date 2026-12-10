@@ -32,6 +32,7 @@ import { useFactrakAccess } from "./reviewUtils";
 import { apiErrorText, errorCode } from "./apiErrors";
 import { useLiveEffect, useSessionChoice } from "./hooks";
 import MyTimetable from "./MyTimetable";
+import { exportICS, exportPNG } from "./scheduleExport";
 import { useMyReviews } from "./MyReviewSection";
 import TermHeader from "./TermHeader";
 import RowMenu, { RowMenuItem } from "./RowMenu";
@@ -753,6 +754,7 @@ const MyCoursesView = ({
   }, []);
   const my = useMyCourses();
   const sideRef = useRef<HTMLDivElement>(null);
+  const ttRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = sideRef.current;
     if (!el) return undefined;
@@ -919,8 +921,28 @@ const MyCoursesView = ({
       <div className="cp-mine-head">
         <h3 className="cp-dept-h">Schedule</h3>
         <TermHeader terms={terms} strm={strm} onChange={setPicked} inline />
+        {strm && (
+          <RowMenu
+            label="Schedule options"
+            items={[
+              {
+                label: "Export to calendar (.ics)",
+                disabled: !visible.some((e) => (e.sections || []).length),
+                onSelect: () => exportICS(visible, strm),
+              },
+              {
+                label: "Save as image (.png)",
+                onSelect: () => {
+                  const node =
+                    ttRef.current && ttRef.current.querySelector(".cp-tt");
+                  if (node) exportPNG(node as HTMLElement, strm);
+                },
+              },
+            ]}
+          />
+        )}
       </div>
-      <section className="cp-mine-section">
+      <section className="cp-mine-section" ref={ttRef}>
         {(remember.length > 0 || noSection.length > 0) && (
           <div className="cp-tt-note">
             <h3>Just a note</h3>
