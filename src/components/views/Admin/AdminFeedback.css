@@ -253,10 +253,7 @@
 .admin-feedback__page-link {
   display: inline-block;
   max-width: 14rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
+  overflow-wrap: anywhere;
 }
 
 .admin-feedback__muted {

@@ -12,6 +12,7 @@ module.exports = {
       /^dining-menu-card--/,
       /^dining--menu-open$/,
       /^admin-jobs__status-icon--/,
+      /^admin-feedback__status--/,
       /^cp-tt-c\d$/,
       /^cp-tt-block--/,
       /^cp-dreq-badge--/,
