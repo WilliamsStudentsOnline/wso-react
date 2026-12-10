@@ -52,7 +52,7 @@ const useCourseActions = ({
   if (!factrak) reviewHint = NO_FACTRAK;
   else if (reviewed) reviewHint = "Edit your review";
   else if (!reviewStrm)
-    reviewHint = "Reviews are written from a semester's list";
+    reviewHint = "Add this course to a semester to review it";
   else if (!canReviewTerm(reviewStrm)) reviewHint = NOT_STARTED;
   const canReview = reviewHint === "Review this course";
   const canEdit = factrak && reviewed;

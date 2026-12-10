@@ -170,7 +170,7 @@ const CourseReviews = ({
             <ReviewFeed
               feed={feed}
               empty="No reviews yet."
-              mismatch="we couldn't match to a time this professor taught it"
+              mismatch="we aren't sure about"
               renderReview={(r) => <Review key={r.id} review={r} />}
               hide={mineIDs}
             />
