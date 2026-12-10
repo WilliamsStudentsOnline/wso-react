@@ -32,7 +32,12 @@ import { useFactrakAccess } from "./reviewUtils";
 import { apiErrorText, errorCode } from "./apiErrors";
 import { useLiveEffect, useSessionChoice } from "./hooks";
 import MyTimetable from "./MyTimetable";
-import { exportGoogleCalendar, exportICS, exportPNG } from "./scheduleExport";
+import {
+  exportGoogleCalendar,
+  exportICS,
+  exportPNG,
+  hasTermDates,
+} from "./scheduleExport";
 import { useMyReviews } from "./MyReviewSection";
 import TermHeader from "./TermHeader";
 import RowMenu, { RowMenuItem } from "./RowMenu";
@@ -916,9 +921,11 @@ const MyCoursesView = ({
       )
     );
 
-  const hasMeetings = visible.some((e) =>
-    (e.sections || []).some((s) => (s.meetings || []).length > 0)
-  );
+  const canExport =
+    hasTermDates(term) &&
+    visible.some((e) =>
+      (e.sections || []).some((s) => (s.meetings || []).length > 0)
+    );
 
   const schedule = (
     <>
@@ -931,9 +938,9 @@ const MyCoursesView = ({
               items={[
                 {
                   label: "Add to Google Calendar",
-                  disabled: !hasMeetings,
+                  disabled: !canExport,
                   onSelect: () =>
-                    exportGoogleCalendar(visible, strm)
+                    exportGoogleCalendar(visible, strm, term)
                       .then((n) =>
                         window.alert(
                           `Added ${n} ${n === 1 ? "class" : "classes"} to Google Calendar.`
@@ -943,8 +950,8 @@ const MyCoursesView = ({
                 },
                 {
                   label: "Export to calendar (.ics)",
-                  disabled: !hasMeetings,
-                  onSelect: () => exportICS(visible, strm),
+                  disabled: !canExport,
+                  onSelect: () => exportICS(visible, strm, term),
                 },
                 {
                   label: "Save as image (.png)",

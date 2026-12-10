@@ -1,13 +1,6 @@
 import { MyCourse } from "./MyCourses";
 import { firstCode, normalizeDays, strmLabel } from "./courseUtils";
 
-// approximate, like the old scheduler's DATES; no term dates in the API
-const TERM_DATES: Record<number, { start: string; end: string }> = {
-  1: { start: "0907", end: "1208" },
-  2: { start: "0103", end: "0126" },
-  3: { start: "0131", end: "0510" },
-};
-
 const GOOGLE_CLIENT_ID =
   "840222567498-3r8poopq81offvj6rep41jhjvgbtom4u.apps.googleusercontent.com";
 const TZ = "America/New_York";
@@ -43,11 +36,6 @@ type ScheduleEvent = {
   exdate?: string;
 };
 
-const termYear = (strm: number) => {
-  const yy = 2000 + (Math.floor(strm / 10) % 100);
-  return strm % 10 === 1 ? yy - 1 : yy;
-};
-
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) =>
   `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
@@ -55,26 +43,18 @@ const isoDate = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hhmm = (t: string) => t.padStart(5, "0");
 
-// YYYY-MM-DD from /courses/terms when the catalog job found them
 export type TermDates = {
   startDate?: string;
   endDate?: string;
-  skipDates?: string[];
+  skipDates?: Array<string>;
 };
 
-const ymdParts = (iso: string) => iso.split("-").map(Number);
+export const hasTermDates = (term?: TermDates) =>
+  !!(term && term.startDate && term.endDate);
 
-const termRange = (strm: number, term?: TermDates) => {
-  if (term && term.startDate && term.endDate) {
-    return { start: ymdParts(term.startDate), end: ymdParts(term.endDate) };
-  }
-  const dates = TERM_DATES[strm % 10];
-  const year = termYear(strm);
-  const md = (s: string) => [Number(s.slice(0, 2)), Number(s.slice(2))];
-  return {
-    start: [year, ...md(dates.start)],
-    end: [year, ...md(dates.end)],
-  };
+const localDate = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
 };
 
 export const scheduleEvents = (
@@ -82,22 +62,17 @@ export const scheduleEvents = (
   strm: number,
   term?: TermDates
 ) => {
-  const { start, end } = termRange(strm, term);
-  const first = new Date(start[0], start[1] - 1, start[2]);
-  // 23:59 Eastern on the last day, in UTC as RFC 5545 requires with TZID
-  const last = new Date(Date.UTC(end[0], end[1] - 1, end[2] + 1, 4, 59, 59));
+  if (!term || !term.startDate || !term.endDate) return [];
+  const first = localDate(term.startDate);
+  const [ey, em, ed] = term.endDate.split("-").map(Number);
+  // UNTIL must be UTC when DTSTART has a TZID
+  const last = new Date(Date.UTC(ey, em - 1, ed + 1, 4, 59, 59));
   const until = `${last.getUTCFullYear()}${pad(last.getUTCMonth() + 1)}${pad(
     last.getUTCDate()
   )}T${pad(last.getUTCHours())}${pad(last.getUTCMinutes())}${pad(
     last.getUTCSeconds()
   )}Z`;
-  const skips =
-    term && term.startDate && term.endDate
-      ? (term.skipDates || []).map((iso) => {
-          const [y, mo, d] = ymdParts(iso);
-          return new Date(y, mo - 1, d);
-        })
-      : [];
+  const skips = (term.skipDates || []).map(localDate);
   const events: ScheduleEvent[] = [];
   entries.forEach((e) =>
     (e.sections || []).forEach((s) =>
@@ -106,7 +81,6 @@ export const scheduleEvents = (
           .split("")
           .filter((d) => BYDAY[d]);
         if (!days.length || !m.start || !m.end) return;
-        // first date on or after term start that falls on a meeting day
         const date = new Date(first);
         while (!days.some((d) => JS_DAY[d] === date.getDay())) {
           date.setDate(date.getDate() + 1);
@@ -248,7 +222,6 @@ const googleToken = () =>
       )
   );
 
-// resolves to the number of events added
 export const exportGoogleCalendar = async (
   entries: MyCourse[],
   strm: number,
