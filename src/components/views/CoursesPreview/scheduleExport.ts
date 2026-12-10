@@ -236,7 +236,13 @@ const googleToken = () =>
                 ? resolve(r.access_token)
                 : reject(new Error(r.error || "Google sign-in failed")),
             error_callback: (e) =>
-              reject(new Error(e.type || "Google sign-in cancelled")),
+              reject(
+                new Error(
+                  e.type === "popup_failed_to_open"
+                    ? "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again."
+                    : "Google sign-in was closed before it finished."
+                )
+              ),
           })
           .requestAccessToken()
       )
