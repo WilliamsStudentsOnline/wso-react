@@ -32,6 +32,12 @@ import { useFactrakAccess } from "./reviewUtils";
 import { apiErrorText, errorCode } from "./apiErrors";
 import { useLiveEffect, useSessionChoice } from "./hooks";
 import MyTimetable from "./MyTimetable";
+import {
+  exportGoogleCalendar,
+  exportICS,
+  exportPNG,
+  hasTermDates,
+} from "./scheduleExport";
 import { useMyReviews } from "./MyReviewSection";
 import TermHeader from "./TermHeader";
 import RowMenu, { RowMenuItem } from "./RowMenu";
@@ -753,6 +759,7 @@ const MyCoursesView = ({
   }, []);
   const my = useMyCourses();
   const sideRef = useRef<HTMLDivElement>(null);
+  const ttRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = sideRef.current;
     if (!el) return undefined;
@@ -914,13 +921,53 @@ const MyCoursesView = ({
       )
     );
 
+  const canExport =
+    hasTermDates(term) &&
+    visible.some((e) =>
+      (e.sections || []).some((s) => (s.meetings || []).length > 0)
+    );
+
   const schedule = (
     <>
       <div className="cp-mine-head">
-        <h3 className="cp-dept-h">Schedule</h3>
+        <h3 className="cp-dept-h">
+          Schedule
+          {strm && (
+            <RowMenu
+              label="Schedule options"
+              items={[
+                {
+                  label: "Add to Google Calendar",
+                  disabled: !canExport,
+                  onSelect: () =>
+                    exportGoogleCalendar(visible, strm, term)
+                      .then((n) =>
+                        window.alert(
+                          `Added ${n} ${n === 1 ? "class" : "classes"} to Google Calendar.`
+                        )
+                      )
+                      .catch((err: Error) => window.alert(err.message)),
+                },
+                {
+                  label: "Export to calendar (.ics)",
+                  disabled: !canExport,
+                  onSelect: () => exportICS(visible, strm, term),
+                },
+                {
+                  label: "Save as image (.png)",
+                  onSelect: () => {
+                    const node =
+                      ttRef.current && ttRef.current.querySelector(".cp-tt");
+                    if (node) exportPNG(node as HTMLElement, strm);
+                  },
+                },
+              ]}
+            />
+          )}
+        </h3>
         <TermHeader terms={terms} strm={strm} onChange={setPicked} inline />
       </div>
-      <section className="cp-mine-section">
+      <section className="cp-mine-section" ref={ttRef}>
         {(remember.length > 0 || noSection.length > 0) && (
           <div className="cp-tt-note">
             <h3>Just a note</h3>
