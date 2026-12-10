@@ -9,6 +9,7 @@ import {
   Feedback,
   FeedbackPriority,
   deleteFeedback,
+  isActiveFeedback,
   listFeedback,
   mergeFeedback,
   updateFeedback,
@@ -166,6 +167,7 @@ const AdminFeedback = () => {
     try {
       const response = await listFeedback(wso, {
         priority: priorityFilter || undefined,
+        active: priorityFilter === "",
         offset: page * PAGE_SIZE,
         limit: PAGE_SIZE,
         preload: ["user"],
@@ -263,7 +265,10 @@ const AdminFeedback = () => {
         )
       );
       closeDetail();
-      if (priorityFilter && updated.priority !== priorityFilter) {
+      const stillListed = priorityFilter
+        ? updated.priority === priorityFilter
+        : isActiveFeedback(updated.priority);
+      if (!stillListed) {
         load();
       }
     } catch (err) {
@@ -303,9 +308,10 @@ const AdminFeedback = () => {
         className={`admin-feedback__chip${
           priorityFilter === "" ? " is-active" : ""
         }`}
+        aria-pressed={priorityFilter === ""}
         onClick={() => setPriorityFilter("")}
       >
-        All
+        Active
       </button>
       {FEEDBACK_PRIORITIES.map((priority) => (
         <button

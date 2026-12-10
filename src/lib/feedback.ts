@@ -65,10 +65,14 @@ export type UpdateFeedbackParams = {
 
 export type ListFeedbackParams = {
   priority?: FeedbackPriority;
+  active?: boolean;
   offset?: number;
   limit?: number;
   preload?: string[];
 };
+
+export const isActiveFeedback = (priority: FeedbackPriority) =>
+  priority !== "resolved" && priority !== "dismissed";
 
 export const isFeedbackPriority = (value: string): value is FeedbackPriority =>
   (FEEDBACK_PRIORITIES as string[]).includes(value);
@@ -138,6 +142,7 @@ export const listFeedback = async (
 ): Promise<{ data: Feedback[]; paginationTotal?: number }> => {
   const response = await wso.adminService.listFeedback({
     priority: params?.priority,
+    active: params?.active,
     offset: params?.offset,
     limit: params?.limit,
     preload: params?.preload,
