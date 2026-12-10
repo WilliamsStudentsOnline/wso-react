@@ -32,7 +32,7 @@ import { useFactrakAccess } from "./reviewUtils";
 import { apiErrorText, errorCode } from "./apiErrors";
 import { useLiveEffect, useSessionChoice } from "./hooks";
 import MyTimetable from "./MyTimetable";
-import { exportICS, exportPNG } from "./scheduleExport";
+import { exportGoogleCalendar, exportICS, exportPNG } from "./scheduleExport";
 import { useMyReviews } from "./MyReviewSection";
 import TermHeader from "./TermHeader";
 import RowMenu, { RowMenuItem } from "./RowMenu";
@@ -916,31 +916,49 @@ const MyCoursesView = ({
       )
     );
 
+  const hasMeetings = visible.some((e) =>
+    (e.sections || []).some((s) => (s.meetings || []).length > 0)
+  );
+
   const schedule = (
     <>
       <div className="cp-mine-head">
-        <h3 className="cp-dept-h">Schedule</h3>
-        <TermHeader terms={terms} strm={strm} onChange={setPicked} inline />
-        {strm && (
-          <RowMenu
-            label="Schedule options"
-            items={[
-              {
-                label: "Export to calendar (.ics)",
-                disabled: !visible.some((e) => (e.sections || []).length),
-                onSelect: () => exportICS(visible, strm),
-              },
-              {
-                label: "Save as image (.png)",
-                onSelect: () => {
-                  const node =
-                    ttRef.current && ttRef.current.querySelector(".cp-tt");
-                  if (node) exportPNG(node as HTMLElement, strm);
+        <h3 className="cp-dept-h">
+          Schedule
+          {strm && (
+            <RowMenu
+              label="Schedule options"
+              items={[
+                {
+                  label: "Add to Google Calendar",
+                  disabled: !hasMeetings,
+                  onSelect: () =>
+                    exportGoogleCalendar(visible, strm)
+                      .then((n) =>
+                        window.alert(
+                          `Added ${n} ${n === 1 ? "class" : "classes"} to Google Calendar.`
+                        )
+                      )
+                      .catch((err: Error) => window.alert(err.message)),
                 },
-              },
-            ]}
-          />
-        )}
+                {
+                  label: "Export to calendar (.ics)",
+                  disabled: !hasMeetings,
+                  onSelect: () => exportICS(visible, strm),
+                },
+                {
+                  label: "Save as image (.png)",
+                  onSelect: () => {
+                    const node =
+                      ttRef.current && ttRef.current.querySelector(".cp-tt");
+                    if (node) exportPNG(node as HTMLElement, strm);
+                  },
+                },
+              ]}
+            />
+          )}
+        </h3>
+        <TermHeader terms={terms} strm={strm} onChange={setPicked} inline />
       </div>
       <section className="cp-mine-section" ref={ttRef}>
         {(remember.length > 0 || noSection.length > 0) && (
