@@ -40,6 +40,7 @@ type ScheduleEvent = {
   start: string;
   end: string;
   rrule: string;
+  exdate?: string;
 };
 
 const termYear = (strm: number) => {
@@ -54,30 +55,49 @@ const isoDate = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hhmm = (t: string) => t.padStart(5, "0");
 
-export const scheduleEvents = (entries: MyCourse[], strm: number) => {
+// YYYY-MM-DD from /courses/terms when the catalog job found them
+export type TermDates = {
+  startDate?: string;
+  endDate?: string;
+  skipDates?: string[];
+};
+
+const ymdParts = (iso: string) => iso.split("-").map(Number);
+
+const termRange = (strm: number, term?: TermDates) => {
+  if (term && term.startDate && term.endDate) {
+    return { start: ymdParts(term.startDate), end: ymdParts(term.endDate) };
+  }
   const dates = TERM_DATES[strm % 10];
   const year = termYear(strm);
-  const first = new Date(
-    year,
-    Number(dates.start.slice(0, 2)) - 1,
-    Number(dates.start.slice(2))
-  );
+  const md = (s: string) => [Number(s.slice(0, 2)), Number(s.slice(2))];
+  return {
+    start: [year, ...md(dates.start)],
+    end: [year, ...md(dates.end)],
+  };
+};
+
+export const scheduleEvents = (
+  entries: MyCourse[],
+  strm: number,
+  term?: TermDates
+) => {
+  const { start, end } = termRange(strm, term);
+  const first = new Date(start[0], start[1] - 1, start[2]);
   // 23:59 Eastern on the last day, in UTC as RFC 5545 requires with TZID
-  const last = new Date(
-    Date.UTC(
-      year,
-      Number(dates.end.slice(0, 2)) - 1,
-      Number(dates.end.slice(2)) + 1,
-      4,
-      59,
-      59
-    )
-  );
+  const last = new Date(Date.UTC(end[0], end[1] - 1, end[2] + 1, 4, 59, 59));
   const until = `${last.getUTCFullYear()}${pad(last.getUTCMonth() + 1)}${pad(
     last.getUTCDate()
   )}T${pad(last.getUTCHours())}${pad(last.getUTCMinutes())}${pad(
     last.getUTCSeconds()
   )}Z`;
+  const skips =
+    term && term.startDate && term.endDate
+      ? (term.skipDates || []).map((iso) => {
+          const [y, mo, d] = ymdParts(iso);
+          return new Date(y, mo - 1, d);
+        })
+      : [];
   const events: ScheduleEvent[] = [];
   entries.forEach((e) =>
     (e.sections || []).forEach((s) =>
@@ -91,17 +111,24 @@ export const scheduleEvents = (entries: MyCourse[], strm: number) => {
         while (!days.some((d) => JS_DAY[d] === date.getDay())) {
           date.setDate(date.getDate() + 1);
         }
+        const start = hhmm(m.start);
+        const skipped = skips
+          .filter((d) => days.some((day) => JS_DAY[day] === d.getDay()))
+          .map((d) => `${ymd(d)}T${start.replace(":", "")}00`);
         events.push({
           uid: `${strm}-${s.classNbr}-${i}`,
           summary: `${s.code || firstCode(e)} ${s.component || ""}`.trim(),
           location: m.facility || undefined,
           description: e.title || undefined,
           date,
-          start: hhmm(m.start),
+          start,
           end: hhmm(m.end),
           rrule: `RRULE:FREQ=WEEKLY;UNTIL=${until};BYDAY=${days
             .map((d) => BYDAY[d])
             .join(",")}`,
+          exdate: skipped.length
+            ? `EXDATE;TZID=${TZ}:${skipped.join(",")}`
+            : undefined,
         });
       })
     )
@@ -128,7 +155,11 @@ const download = (href: string, name: string) => {
 const fileBase = (strm: number) =>
   `WSO ${strmLabel(strm)}`.replace(/\s+/g, "_");
 
-export const exportICS = (entries: MyCourse[], strm: number) => {
+export const exportICS = (
+  entries: MyCourse[],
+  strm: number,
+  term?: TermDates
+) => {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -136,7 +167,7 @@ export const exportICS = (entries: MyCourse[], strm: number) => {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ];
-  scheduleEvents(entries, strm).forEach((ev) => {
+  scheduleEvents(entries, strm, term).forEach((ev) => {
     const time = (t: string) => `${ymd(ev.date)}T${t.replace(":", "")}00`;
     lines.push(
       "BEGIN:VEVENT",
@@ -146,6 +177,7 @@ export const exportICS = (entries: MyCourse[], strm: number) => {
       `DTSTART;TZID=${TZ}:${time(ev.start)}`,
       `DTEND;TZID=${TZ}:${time(ev.end)}`,
       ev.rrule,
+      ...(ev.exdate ? [ev.exdate] : []),
       ...(ev.location ? [`LOCATION:${escapeText(ev.location)}`] : []),
       ...(ev.description ? [`DESCRIPTION:${escapeText(ev.description)}`] : []),
       "END:VEVENT"
@@ -213,9 +245,10 @@ const googleToken = () =>
 // resolves to the number of events added
 export const exportGoogleCalendar = async (
   entries: MyCourse[],
-  strm: number
+  strm: number,
+  term?: TermDates
 ) => {
-  const events = scheduleEvents(entries, strm);
+  const events = scheduleEvents(entries, strm, term);
   if (!events.length) return 0;
   const token = await googleToken();
   const results = await Promise.all(
@@ -235,7 +268,7 @@ export const exportGoogleCalendar = async (
             timeZone: TZ,
           },
           end: { dateTime: `${isoDate(ev.date)}T${ev.end}:00`, timeZone: TZ },
-          recurrence: [ev.rrule],
+          recurrence: ev.exdate ? [ev.rrule, ev.exdate] : [ev.rrule],
         }),
       }).then((res) => res.ok)
     )
