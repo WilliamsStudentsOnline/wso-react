@@ -5,8 +5,25 @@
   box-sizing: border-box;
 }
 
-.facebook-me__preview.facebook-profile {
+/* Same gutters as header so the card and form line up with the search bar */
+@media screen and (min-width: 67.9375em) {
+  .facebook-me {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@media screen and (max-width: 48.125em) {
+  .facebook-me {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+.facebook .facebook-me > .facebook-profile {
   margin-bottom: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .facebook-me__preview.facebook-profile > section {

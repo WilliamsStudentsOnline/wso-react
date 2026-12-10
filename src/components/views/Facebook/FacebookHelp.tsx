@@ -1,6 +1,5 @@
 // React imports
 import React from "react";
-import { HelpAbbr } from "../../ui";
 
 const FacebookHelp = () => {
   return (
@@ -8,29 +7,18 @@ const FacebookHelp = () => {
       <section>
         <article>
           <p className="intro-paragraph">
-            The <HelpAbbr title="Williams Students Online">WSO</HelpAbbr>{" "}
-            Facebook
+            The WSO Facebook
             <a href="#fn__1" id="fnt__1" className="fn_top">
               <sup>1</sup>
             </a>{" "}
             is an online campus directory. It is accessible on campus without
             login and off campus by logging in with your Williams Username
-            (previously called Unix, Williams ID, or{" "}
-            <HelpAbbr title="Office for Information Technology">OIT</HelpAbbr>{" "}
-            ID) and password. Please report any strange behavior (after looking
-            over the info below) to <code>wso-dev</code> <code>[at]</code>{" "}
+            (previously called Unix, Williams ID, or OIT ID) and password.
+            Please report any strange behavior (after looking over the info
+            below) to <code>wso-dev</code> <code>[at]</code>{" "}
             <code>wso.williams.edu</code>. The more descriptive your bug reports
-            are, the easier the bug is to fix. Better yet, come to a meeting
-            (join the{" "}
-            <a
-              href="https://listserv-wso.williams.edu/postorius/lists/wso-general.wso.williams.edu/"
-              className="urlextern"
-              title="https://listserv-wso.williams.edu/postorius/lists/wso-general.wso.williams.edu/"
-              rel="nofollow"
-            >
-              wso-general
-            </a>{" "}
-            mailing list) and help out!
+            are, the easier the bug is to fix. Better yet, come to a meeting and
+            help out!
           </p>
           <br />
 
@@ -319,10 +307,9 @@ const FacebookHelp = () => {
           <p>
             With the tools we have thus far, there are still some searches which
             would be difficult or annoying to do. For example, try to find all
-            the people named Ephraim who live in the former freshman dorms that
-            are now upperclass dorms (East, Fayerweather, Morgan, Lehman). Since
-            the AND operators take precedence over the OR operators, we would
-            have to type:
+            the people named Ephraim who live in Currier Quad (East,
+            Fayerweather, Morgan, Lehman). Since the AND operators take
+            precedence over the OR operators, we would have to type:
           </p>
           <pre className="code">
             name:Ephraim AND dorm:Lehman OR name:Ephraim AND dorm:Morgan OR
@@ -375,9 +362,8 @@ const FacebookHelp = () => {
               <a href="#fnt__1" id="fn__1" className="fn_bot">
                 1){" "}
               </a>
-              The <HelpAbbr title="Williams Students Online">WSO</HelpAbbr>{" "}
-              Facebook actually predates Facebook.com by a bit and has been
-              called &ldquo;the Facebook&rdquo; since its inception.
+              The WSO Facebook actually predates Facebook.com by a bit and has
+              been called &ldquo;the Facebook&rdquo; since its inception.
               <br />
               <br />
             </div>
