@@ -61,6 +61,7 @@ const DiscussionMain = lazy(
   () => import("./views/BulletinsDiscussions/DiscussionMain")
 );
 const AdminMain = lazy(() => import("./views/Admin/AdminMain"));
+const AskEphelia = lazy(() => import("./views/AskEphelia/AskEphelia"));
 
 const BulletinsPathRedirect = () => {
   const location = useLocation();
@@ -227,6 +228,7 @@ const App = () => {
             element={<Navigate to="/factrak" replace />}
           />
           <Route path="dining/*" element={<DiningMain />} />
+          <Route path="ephelia" element={<AskEphelia />} />
           <Route
             path="daily-messages/calendar/:month?"
             element={<DailyMessagesCalendar />}
