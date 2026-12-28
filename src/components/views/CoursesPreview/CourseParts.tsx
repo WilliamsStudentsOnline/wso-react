@@ -15,7 +15,6 @@ import {
 import {
   coursesPath,
   Dreq,
-  groupCrossListed,
   hasMultipleCodes,
   meetingsText,
   professorPath,
@@ -435,7 +434,6 @@ export const SectionRows = ({
   onPreview,
   select = false,
   tooltip = true,
-  mergeCrossListed = false,
 }: {
   rows: SectionRow[];
   strm?: number;
@@ -445,56 +443,38 @@ export const SectionRows = ({
   onPreview?: (s: SectionRow | null) => void;
   select?: boolean;
   tooltip?: boolean;
-  mergeCrossListed?: boolean;
 }) => {
   const showCodes = hasMultipleCodes(rows);
-  const groups = mergeCrossListed
-    ? groupCrossListed(rows)
-    : rows.map((r) => [r]);
   return (
     <ul className="cp-tr-offers">
-      {groups.map((group) => {
-        const s = group.find(chosen) || group[0];
-        const merged = group.length > 1;
-        return (
-          <li key={`${s.strm || strm}-${s.classNbr}`} className="cp-tr-offer">
-            <span
-              className={merged ? "cp-tr-code cp-tr-code--multi" : "cp-tr-code"}
-            >
-              {merged
-                ? group
-                    .map((m) => (m.code || "").replace(/ /g, "\u00a0"))
-                    .filter(Boolean)
-                    .sort()
-                    .join(" / ")
-                : s.code}
-            </span>
-            <span className="cp-tr-offer-facts">
-              {[
-                s.termLabel,
-                `${s.component || ""} ${s.section || ""}`.trim(),
-                meetingsText(s.meetings),
-                uniqueInstructors([s])
-                  .map((i) => i.name)
-                  .join(", "),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-            <SectionToggle
-              chosen={group.some(chosen)}
-              busy={!!busy && group.some((m) => busy === m.classNbr)}
-              label={sectionName(s, showCodes && !merged)}
-              section={s}
-              strm={s.strm || strm}
-              onClick={() => onToggle(s)}
-              onPreview={onPreview && ((on) => onPreview(on ? s : null))}
-              select={select}
-              tooltip={tooltip}
-            />
-          </li>
-        );
-      })}
+      {rows.map((s) => (
+        <li key={`${s.strm || strm}-${s.classNbr}`} className="cp-tr-offer">
+          <span className="cp-tr-code">{s.code}</span>
+          <span className="cp-tr-offer-facts">
+            {[
+              s.termLabel,
+              `${s.component || ""} ${s.section || ""}`.trim(),
+              meetingsText(s.meetings),
+              uniqueInstructors([s])
+                .map((i) => i.name)
+                .join(", "),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <SectionToggle
+            chosen={chosen(s)}
+            busy={!!busy && busy === s.classNbr}
+            label={sectionName(s, showCodes)}
+            section={s}
+            strm={s.strm || strm}
+            onClick={() => onToggle(s)}
+            onPreview={onPreview && ((on) => onPreview(on ? s : null))}
+            select={select}
+            tooltip={tooltip}
+          />
+        </li>
+      ))}
     </ul>
   );
 };

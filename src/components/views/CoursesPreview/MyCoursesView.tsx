@@ -266,7 +266,6 @@ const BookmarkListing = ({
         }}
         onPreview={(s) => onPreview(s ? ghostOf(e, s) : null)}
         tooltip={false}
-        mergeCrossListed
       />
       {sectionError && <p className="cp-tr-note--error">{sectionError}</p>}
     </>
