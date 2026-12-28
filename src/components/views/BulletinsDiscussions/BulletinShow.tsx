@@ -4,6 +4,7 @@ import Markdown from "markdown-to-jsx/react";
 import { boardMarkdownOptions } from "./boardMarkdown";
 import DiscussionPost, { DiscussionPostSkeleton } from "./DiscussionPost";
 import BoardPoll from "./BoardPoll";
+import BoardBookCard from "./BoardBookCard";
 import "./BoardFeed.css";
 
 import { useAppSelector } from "../../../lib/store";
@@ -182,9 +183,20 @@ const BulletinShow = () => {
         <DiscussionPost
           post={post}
           key={post.id}
-          poll={
-            post.isOP && thread?.id && thread.poll ? (
-              <BoardPoll threadID={thread.id} poll={thread.poll} />
+          attachment={
+            post.isOP && thread?.id ? (
+              <>
+                {thread.book?.book ? (
+                  <BoardBookCard
+                    book={thread.book.book}
+                    condition={thread.book.condition}
+                    showLinks
+                  />
+                ) : null}
+                {thread.poll ? (
+                  <BoardPoll threadID={thread.id} poll={thread.poll} />
+                ) : null}
+              </>
             ) : null
           }
           onDeleted={(deletedPost: BoardPost) => {

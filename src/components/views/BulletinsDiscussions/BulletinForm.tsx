@@ -11,6 +11,13 @@ import "react-calendar/dist/Calendar.css";
 import "../../stylesheets/DatePicker.css";
 import { PostType, PostTypeSingular } from "../../../lib/types";
 import { boardApiType, boardThreadPath } from "./BulletinUtils";
+import BoardBookPicker from "./BoardBookPicker";
+import {
+  BoardBook,
+  BOARD_INTENT_LABELS,
+  intentsForType,
+  isBoardIntent,
+} from "./exchangeBooks";
 import "./BoardFeed.css";
 
 const MIN_POLL_OPTIONS = 2;
@@ -52,7 +59,13 @@ const BulletinForm = () => {
     Array(POLL_SLOTS).fill("")
   );
   const [pollCloses, updatePollCloses] = useState<Date | null>(null);
+  const [intent, updateIntent] = useState("");
   const [delayEnabled, updateDelayEnabled] = useState(false);
+  const [bookEnabled, updateBookEnabled] = useState(false);
+  const [book, updateBook] = useState<BoardBook | null>(null);
+  const [bookCondition, updateBookCondition] = useState("");
+  // loaded isbn|condition; edits only send book changes
+  const [initialBookKey, updateInitialBookKey] = useState("");
   const [repliesEnabled, updateRepliesEnabled] = useState(true);
   const editing = Boolean(params.bulletinID);
 
@@ -85,8 +98,18 @@ const BulletinForm = () => {
             updateType(thread.type as PostType);
           }
           updateTitle(thread.title ?? "");
+          if (thread.intent && isBoardIntent(thread.type, thread.intent)) {
+            updateIntent(thread.intent);
+          }
           if (thread.startsAt && new Date(thread.startsAt) > new Date()) {
             updateDelayEnabled(true);
+          }
+          if (thread.book?.book) {
+            const condition = thread.book.condition ?? "";
+            updateBook(thread.book.book);
+            updateBookCondition(condition);
+            updateBookEnabled(true);
+            updateInitialBookKey(`${thread.book.book.isbn13}|${condition}`);
           }
           updateStartDate(() => {
             if (thread.startsAt) return new Date(thread.startsAt);
@@ -145,6 +168,24 @@ const BulletinForm = () => {
       return;
     }
 
+    const isExchange = type === PostType.Exchanges;
+    const intents = intentsForType(boardApiType(type));
+    const hasIntent = intents.length > 0 && intents.includes(intent);
+    if (intents.length > 0 && !hasIntent) {
+      showErrors([
+        isExchange
+          ? "Choose selling, looking for, or trading."
+          : "Choose lost or found.",
+      ]);
+      return;
+    }
+    const withBook = isExchange && bookEnabled && book?.isbn13;
+    if (isExchange && bookEnabled && !withBook) {
+      showErrors(["Pick a book or remove it."]);
+      return;
+    }
+    const bookKey = withBook ? `${book.isbn13}|${bookCondition}` : "";
+
     const withPoll = type === PostType.Discussions && !editing && pollEnabled;
     const options = pollOptions.map((o) => o.trim()).filter(Boolean);
     if (withPoll && options.length < MIN_POLL_OPTIONS) {
@@ -186,6 +227,10 @@ const BulletinForm = () => {
           ...(type !== PostType.Discussions
             ? { startsAt: dateAdjusted.toISOString() }
             : {}),
+          ...(hasIntent ? { intent } : {}),
+          ...(withBook && bookKey !== initialBookKey
+            ? { book: { isbn: book.isbn13 ?? "", condition: bookCondition } }
+            : {}),
           ...(withPoll
             ? {
                 poll: {
@@ -200,7 +245,10 @@ const BulletinForm = () => {
         response = params.bulletinID
           ? await wso.boardService.updateBoardThread(
               Number(params.bulletinID),
-              bulletinParams
+              {
+                ...bulletinParams,
+                ...(initialBookKey && !withBook ? { removeBook: true } : {}),
+              }
             )
           : await wso.boardService.createBoardThread({
               ...bulletinParams,
@@ -405,6 +453,68 @@ const BulletinForm = () => {
     </div>
   );
 
+  const intentChips = () => {
+    const intents = intentsForType(boardApiType(type));
+    if (intents.length === 0) return null;
+    return (
+      <div className="field">
+        <h5>
+          <b>{type === PostType.Exchanges ? "I'm" : "I've"}</b>
+        </h5>
+        <div className="board-tabs" role="group" aria-label="Intent">
+          {intents.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={`board-tab${intent === value ? " is-active" : ""}`}
+              aria-pressed={intent === value}
+              onClick={() => updateIntent(value)}
+            >
+              {BOARD_INTENT_LABELS[value]}
+            </button>
+          ))}
+          {type === PostType.Exchanges ? (
+            <button
+              type="button"
+              className={`board-tab${bookEnabled ? " is-active" : ""}`}
+              aria-pressed={bookEnabled}
+              onClick={() => updateBookEnabled((prev) => !prev)}
+            >
+              {bookEnabled ? "Exchanging a book" : "+ Exchanging a book"}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  const pickBook = (picked: BoardBook | null) => {
+    updateBook(picked);
+    if (picked?.title && !title.trim()) updateTitle(picked.title);
+  };
+
+  const bookField = () => {
+    if (type !== PostType.Exchanges || !bookEnabled) return null;
+    return (
+      <div className="field">
+        <h5>
+          <b>Book</b>
+        </h5>
+        <BoardBookPicker
+          book={book}
+          condition={bookCondition}
+          onBookChange={pickBook}
+          onConditionChange={updateBookCondition}
+          onRemove={() => {
+            updateBook(null);
+            updateBookCondition("");
+            updateBookEnabled(false);
+          }}
+        />
+      </div>
+    );
+  };
+
   const titleField = () => {
     if (type === PostType.Rides) return null;
     return (
@@ -426,6 +536,8 @@ const BulletinForm = () => {
       <section>
         <form onSubmit={submitHandler}>
           {typeChips()}
+          {intentChips()}
+          {bookField()}
 
           {type === PostType.Rides ? rideSpecificFields() : titleField()}
           {type === PostType.Rides ? rideDateField() : null}
