@@ -14,6 +14,8 @@ import { getWSO, getCurrUser } from "../../../lib/authSlice";
 import { useAppSelector } from "../../../lib/store";
 
 import { Link, useNavigate, useSearchParams } from "react-router";
+import BoardBookCard from "./BoardBookCard";
+
 import { PostType } from "../../../lib/types";
 import {
   BoardThread,
@@ -42,12 +44,26 @@ const BulletinIndex = () => {
   const wso = useAppSelector(getWSO);
   const currUser = useAppSelector(getCurrUser);
   const navigateTo = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const typesParam = searchParams.get("types");
   const selectedTypes = useMemo(
     () => parseTypesParam(typesParam),
     [typesParam]
   );
+  const exchangesOnly =
+    selectedTypes.length === 1 && selectedTypes[0] === PostType.Exchanges;
+  const bookParam = Number(searchParams.get("book"));
+  const bookID =
+    exchangesOnly && Number.isInteger(bookParam) && bookParam > 0
+      ? bookParam
+      : undefined;
+  const filterKey = `${typesParam}|${bookID}`;
+
+  const clearBookFilter = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("book");
+    setSearchParams(next);
+  };
   const latestRequest = useRef(0);
 
   const [threads, updateThreads] = useState<BoardThread[] | undefined>(
@@ -55,9 +71,9 @@ const BulletinIndex = () => {
   );
   const [page, updatePage] = useState(0);
   const [total, updateTotal] = useState(0);
-  const [prevTypesParam, updatePrevTypesParam] = useState(typesParam);
-  if (prevTypesParam !== typesParam) {
-    updatePrevTypesParam(typesParam);
+  const [prevFilterKey, updatePrevFilterKey] = useState(filterKey);
+  if (prevFilterKey !== filterKey) {
+    updatePrevFilterKey(filterKey);
     updatePage(0);
   }
 
@@ -70,6 +86,7 @@ const BulletinIndex = () => {
         ...(selectedTypes.length > 0
           ? { type: selectedTypes.map(boardApiType) }
           : {}),
+        ...(bookID ? { bookID } : {}),
       };
 
       latestRequest.current += 1;
@@ -91,7 +108,7 @@ const BulletinIndex = () => {
         navigateTo("/error", { replace: true, state: { error } });
       }
     },
-    [wso, selectedTypes, navigateTo]
+    [wso, selectedTypes, bookID, navigateTo]
   );
 
   useEffect(() => {
@@ -124,9 +141,27 @@ const BulletinIndex = () => {
       (thread.userID && currUser?.id === thread.userID) || currUser?.admin
     );
 
+  const filteredBook = bookID
+    ? threads?.find((t) => t.book?.bookID === bookID)?.book?.book
+    : undefined;
+
+  const exchangeFilters = bookID ? (
+    <p className="board-feed__book-filter">
+      Listings for <b>{filteredBook?.title ?? "this book"}</b>{" "}
+      <button
+        type="button"
+        className="board-text-btn"
+        onClick={clearBookFilter}
+      >
+        Clear
+      </button>
+    </p>
+  ) : null;
+
   if (threads && threads.length === 0) {
     return (
       <section className="board-feed">
+        {exchangeFilters}
         <EmptyState variant="no-posts">No Posts</EmptyState>
       </section>
     );
@@ -134,6 +169,7 @@ const BulletinIndex = () => {
 
   return (
     <section className="board-feed">
+      {exchangeFilters}
       <ul className="board-list">
         {threads
           ? threads.map((thread) => {
@@ -151,6 +187,13 @@ const BulletinIndex = () => {
                       {boardThreadDate(thread)}
                     </span>
                   </div>
+                  {thread.book?.book ? (
+                    <BoardBookCard
+                      book={thread.book.book}
+                      condition={thread.book.condition}
+                      compact
+                    />
+                  ) : null}
                   {thread.body?.trim() ? (
                     <div className="board-list__excerpt">
                       <Markdown options={boardPreviewOptions}>

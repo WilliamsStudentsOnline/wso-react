@@ -14,10 +14,14 @@ type BoardPost = NonNullable<BoardThread["posts"]>[number];
 export interface DiscussionPostProps {
   post: BoardPost;
   onDeleted?: (post: BoardPost) => void;
-  poll?: React.ReactNode;
+  attachment?: React.ReactNode;
 }
 
-const DiscussionPost = ({ post, onDeleted, poll }: DiscussionPostProps) => {
+const DiscussionPost = ({
+  post,
+  onDeleted,
+  attachment,
+}: DiscussionPostProps) => {
   const currUser = useAppSelector(getCurrUser);
   const wso = useAppSelector(getWSO);
   const navigateTo = useNavigate();
@@ -170,7 +174,7 @@ const DiscussionPost = ({ post, onDeleted, poll }: DiscussionPostProps) => {
               {currPost.content ?? ""}
             </Markdown>
           </div>
-          {poll}
+          {attachment}
         </>
       }
       meta={<span>{formatBoardDate(currPost.createdAt)}</span>}
