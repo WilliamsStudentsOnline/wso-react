@@ -55,6 +55,7 @@ import {
   EMPTY_FILTERS,
   Filters,
   matchesFilters,
+  searchScore,
   MODE_KEY,
   scheduledSlots,
   professorPath,
@@ -696,13 +697,31 @@ const CoursesPreview = ({ page }: { page?: ExtraPage }) => {
     return { slots, crseIDs };
   }, [myCourses.entries, strm]);
 
-  const filtered = useMemo(
-    () =>
-      (courses || [])
-        .filter((c) => matchesFilters(c, filters, schedule))
-        .sort(byFirstCode),
-    [courses, filters, schedule]
-  );
+  const subjectNames = useMemo(() => {
+    const names: Record<string, string> = {};
+    (courses || []).forEach((c) =>
+      (c.listings || []).forEach((l) => {
+        const code = l.subject || "";
+        const name =
+          areaNames[code] || departmentName(code) || EXTRA_SUBJECT_NAMES[code];
+        if (name) names[code] = name;
+      })
+    );
+    return names;
+  }, [courses, areaNames]);
+
+  const filtered = useMemo(() => {
+    const matches = (courses || []).filter((c) =>
+      matchesFilters(c, filters, schedule, subjectNames)
+    );
+    if (!filters.q.trim()) return matches.sort(byFirstCode);
+    const score = new Map(
+      matches.map((c) => [c, searchScore(c, filters.q, subjectNames)])
+    );
+    return matches.sort(
+      (a, b) => (score.get(b) || 0) - (score.get(a) || 0) || byFirstCode(a, b)
+    );
+  }, [courses, filters, schedule, subjectNames]);
 
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((prev) => ({ ...prev, [key]: value }));

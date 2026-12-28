@@ -238,21 +238,45 @@ const conflictsWithSchedule = (c: CoursesTermCourseResponse, slots: Slot[]) => {
 
 type FilterableCourse = CoursesTermCourseResponse;
 
-const haystack = (c: FilterableCourse) =>
+// subject code -> department name (e.g. CSCI -> Computer Science)
+export type SubjectNames = Record<string, string>;
+
+// strongest first; codes also match without the space (e.g. csci134) and by department name
+const searchFields = (c: FilterableCourse, names: SubjectNames = {}) =>
   [
-    c.title,
-    codes(c).join(" "),
+    codes(c)
+      .map((code) => {
+        const subject = code.split(" ")[0];
+        return `${code} ${code.replace(/\s+/g, "")} ${names[subject] || ""}`;
+      })
+      .join(" "),
+    c.title || "",
     instructorNames(c.sections).join(" "),
-    c.shortDescription,
-    c.description,
-  ]
-    .join(" ")
-    .toLowerCase();
+    `${c.shortDescription || ""} ${c.description || ""}`,
+  ].map((field) => field.toLowerCase());
+
+const queryWords = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean);
+
+const FIELD_WEIGHTS = [1000, 100, 10, 1];
+
+// each word scores its strongest field, like the classic scheduler
+export const searchScore = (
+  c: FilterableCourse,
+  q: string,
+  names?: SubjectNames
+) => {
+  const fields = searchFields(c, names);
+  return queryWords(q).reduce((score, word) => {
+    const i = fields.findIndex((field) => field.includes(word));
+    return i === -1 ? score : score + FIELD_WEIGHTS[i];
+  }, 0);
+};
 
 export const matchesFilters = (
   c: FilterableCourse,
   f: Filters,
-  schedule?: { slots: Slot[]; crseIDs: Set<string> }
+  schedule?: { slots: Slot[]; crseIDs: Set<string> },
+  names?: SubjectNames
 ) => {
   const sections = c.sections || [];
   const liveSections = sections.filter((s) => s.status !== "cancelled");
@@ -307,12 +331,8 @@ export const matchesFilters = (
   }
 
   if (f.q.trim()) {
-    const text = haystack(c);
-    return f.q
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean)
-      .every((word) => text.includes(word));
+    const text = searchFields(c, names).join(" ");
+    return queryWords(f.q).every((word) => text.includes(word));
   }
   return true;
 };
