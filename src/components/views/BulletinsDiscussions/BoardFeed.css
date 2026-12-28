@@ -799,3 +799,97 @@ button.board-book-results__pick:hover,
 button.board-book-results__pick:focus-visible {
   background: var(--surface-raised);
 }
+
+.board-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.board-image {
+  position: relative;
+  height: 10rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--skeleton-base);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.board-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.board-image--square {
+  width: 6rem;
+  height: 6rem;
+}
+
+.board-image-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.85);
+  cursor: zoom-out;
+}
+
+.board-image-viewer img {
+  max-width: 92vw;
+  max-height: 92vh;
+  object-fit: contain;
+}
+
+.board-image-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.board-image-picker__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.board-form input.board-file-input,
+.reply input.board-file-input {
+  display: none;
+}
+
+.discussion-thread .reply .board-tabs,
+.discussion-thread .reply .board-image-picker {
+  margin-bottom: 0.75rem;
+}
+
+.discussion-thread .reply .reply-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.discussion-thread .reply .reply-actions > * {
+  margin: 0;
+}
+
+.discussion-thread .reply .reply-actions .board-tabs {
+  margin-bottom: 0;
+}
+
+.discussion-thread .reply .reply-actions .board-tab,
+.discussion-thread .reply .reply-actions [type="submit"] {
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding-top: 0;
+  padding-bottom: 0;
+}

@@ -37,6 +37,8 @@ export default defineConfig(({ mode }) => ({
     port: 3000,
     proxy: {
       "/api": apiProxy,
+      // Board images live with the API
+      "/pic/board": apiProxy,
       // Pictures stay on wso-dev even when /api goes to a local backend.
       "/pic": { ...apiProxy, target: "https://wso-dev.williams.edu" },
       // fetch JSONs from prod

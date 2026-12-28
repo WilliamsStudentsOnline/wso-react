@@ -1,10 +1,17 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button, CommentCard, Line, Paragraph } from "../../ui";
 import Markdown from "markdown-to-jsx/react";
 import { boardMarkdownOptions } from "./boardMarkdown";
 import DiscussionPost, { DiscussionPostSkeleton } from "./DiscussionPost";
 import BoardPoll from "./BoardPoll";
 import BoardBookCard from "./BoardBookCard";
+import BoardImages, {
+  BoardImage,
+  BOARD_IMAGE_TYPES,
+  checkImageFiles,
+  MAX_BOARD_IMAGES,
+} from "./BoardImages";
+import BoardImagePicker from "./BoardImagePicker";
 import "./BoardFeed.css";
 
 import { useAppSelector } from "../../../lib/store";
@@ -36,6 +43,8 @@ const BulletinShow = () => {
   const [thread, updateThread] = useState<BoardThread | undefined>(undefined);
   const [posts, updatePosts] = useState<BoardPost[] | null>(null);
   const [reply, updateReply] = useState("");
+  const [replyFiles, updateReplyFiles] = useState<File[]>([]);
+  const replyImageInput = useRef<HTMLInputElement>(null);
   const [flagged, updateFlagged] = useState(false);
 
   const deleteHandler = async () => {
@@ -80,8 +89,30 @@ const BulletinShow = () => {
         showAlert(["Failed to post reply."]);
         return;
       }
-      updatePosts((prev) => (prev || []).concat([created]));
+      const failed: string[] = [];
+      const images: BoardImage[] = [];
+      for (const file of replyFiles) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          const uploaded = await wso.boardService.uploadBoardPostImage(
+            created.id ?? 0,
+            file
+          );
+          if (uploaded.data) images.push(uploaded.data);
+        } catch (error) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          failed.push(`${file.name}: ${(error as any)?.message ?? error}`);
+        }
+      }
+      updatePosts((prev) => (prev || []).concat([{ ...created, images }]));
       updateReply("");
+      updateReplyFiles([]);
+      if (failed.length > 0) {
+        showAlert([
+          "Your reply was posted, but some photos failed:",
+          ...failed,
+        ]);
+      }
     } catch (error) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const e = error as any;
@@ -186,6 +217,7 @@ const BulletinShow = () => {
           attachment={
             post.isOP && thread?.id ? (
               <>
+                <BoardImages images={post.images ?? []} />
                 {thread.book?.book ? (
                   <BoardBookCard
                     book={thread.book.book}
@@ -197,6 +229,8 @@ const BulletinShow = () => {
                   <BoardPoll threadID={thread.id} poll={thread.poll} />
                 ) : null}
               </>
+            ) : post.images?.length ? (
+              <BoardImages images={post.images} />
             ) : null
           }
           onDeleted={(deletedPost: BoardPost) => {
@@ -246,9 +280,51 @@ const BulletinShow = () => {
             value={reply}
             onChange={(event) => updateReply(event.target.value)}
           />
-          <Button type="submit" variant="submit">
-            Submit
-          </Button>
+          {replyFiles.length > 0 ? (
+            <BoardImagePicker
+              existing={[]}
+              files={replyFiles}
+              onRemoveExisting={() => {}}
+              onRemoveFile={(index) =>
+                updateReplyFiles((prev) => prev.filter((_, i) => i !== index))
+              }
+            />
+          ) : null}
+          <div className="reply-actions">
+            <Button type="submit" variant="submit">
+              Submit
+            </Button>
+            <div className="board-tabs">
+              <button
+                type="button"
+                className="board-tab"
+                disabled={replyFiles.length >= MAX_BOARD_IMAGES}
+                onClick={() => replyImageInput.current?.click()}
+              >
+                {replyFiles.length >= MAX_BOARD_IMAGES
+                  ? "4 photos max"
+                  : "+ Add photos"}
+              </button>
+            </div>
+          </div>
+          <input
+            ref={replyImageInput}
+            type="file"
+            accept={BOARD_IMAGE_TYPES.join(",")}
+            multiple
+            className="board-file-input"
+            onChange={(event) => {
+              const { accepted, problems } = checkImageFiles(
+                event.target.files,
+                MAX_BOARD_IMAGES - replyFiles.length
+              );
+              if (accepted.length > 0) {
+                updateReplyFiles((prev) => [...prev, ...accepted]);
+              }
+              if (problems.length > 0) showAlert(problems);
+              event.target.value = "";
+            }}
+          />
         </form>
       </div>
     );

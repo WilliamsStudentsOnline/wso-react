@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
 import { getWSO } from "../../../lib/authSlice";
 import { useAppSelector } from "../../../lib/store";
@@ -12,6 +12,13 @@ import "../../stylesheets/DatePicker.css";
 import { PostType, PostTypeSingular } from "../../../lib/types";
 import { boardApiType, boardThreadPath } from "./BulletinUtils";
 import BoardBookPicker from "./BoardBookPicker";
+import BoardImagePicker from "./BoardImagePicker";
+import {
+  BoardImage,
+  BOARD_IMAGE_TYPES,
+  checkImageFiles,
+  MAX_BOARD_IMAGES,
+} from "./BoardImages";
 import {
   BoardBook,
   BOARD_INTENT_LABELS,
@@ -67,6 +74,11 @@ const BulletinForm = () => {
   // loaded isbn|condition; edits only send book changes
   const [initialBookKey, updateInitialBookKey] = useState("");
   const [repliesEnabled, updateRepliesEnabled] = useState(true);
+  const [opPostID, updateOpPostID] = useState<number | null>(null);
+  const [existingImages, updateExistingImages] = useState<BoardImage[]>([]);
+  const [removedImageIDs, updateRemovedImageIDs] = useState<number[]>([]);
+  const [imageFiles, updateImageFiles] = useState<File[]>([]);
+  const imageInput = useRef<HTMLInputElement>(null);
   const editing = Boolean(params.bulletinID);
 
   useEffect(() => {
@@ -79,6 +91,9 @@ const BulletinForm = () => {
         if (!thread) return;
 
         updateBody(thread.body ?? "");
+        const op = thread.posts?.find((post) => post.isOP);
+        if (op?.id) updateOpPostID(op.id);
+        updateExistingImages(op?.images ?? []);
         updateRepliesEnabled(thread.repliesEnabled !== false);
         if (thread.type === PostType.Rides || thread.type === "ride") {
           updateType(PostType.Rides);
@@ -149,6 +164,70 @@ const BulletinForm = () => {
           onChange={(value) => {
             if (value instanceof Date) updateStartDate(value);
           }}
+        />
+      </div>
+    );
+  };
+
+  // images attach to the opening post, so they upload after save
+  const syncImages = async (threadID: number) => {
+    if (removedImageIDs.length === 0 && imageFiles.length === 0) return;
+    const failed: string[] = [];
+    try {
+      await Promise.all(
+        removedImageIDs.map((id) => wso.boardService.deleteBoardPostImage(id))
+      );
+      let postID = opPostID;
+      if (!postID) {
+        const thread = (await wso.boardService.getBoardThread(threadID)).data;
+        postID = thread?.posts?.find((post) => post.isOP)?.id ?? null;
+      }
+      if (!postID) return;
+      for (const file of imageFiles) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await wso.boardService.uploadBoardPostImage(postID, file);
+        } catch (error) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          failed.push(`${file.name}: ${(error as any)?.message ?? error}`);
+        }
+      }
+    } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      failed.push((error as any)?.message ?? String(error));
+    }
+    if (failed.length > 0) {
+      showErrors(["Your post was saved, but some photos failed:", ...failed]);
+    }
+  };
+
+  const addImageFiles = (picked: FileList | null) => {
+    if (!picked) return;
+    const slots = MAX_BOARD_IMAGES - existingImages.length - imageFiles.length;
+    const { accepted, problems } = checkImageFiles(picked, slots);
+    if (accepted.length > 0) updateImageFiles((prev) => [...prev, ...accepted]);
+    if (problems.length > 0) showErrors(problems);
+  };
+
+  const imageCount = existingImages.length + imageFiles.length;
+
+  const imagesField = () => {
+    if (type === PostType.Rides || imageCount === 0) return null;
+    return (
+      <div className="field">
+        <h5>
+          <b>Photos</b>
+        </h5>
+        <BoardImagePicker
+          existing={existingImages}
+          files={imageFiles}
+          onRemoveExisting={(id) => {
+            updateExistingImages((prev) => prev.filter((i) => i.id !== id));
+            updateRemovedImageIDs((prev) => [...prev, id]);
+          }}
+          onRemoveFile={(index) =>
+            updateImageFiles((prev) => prev.filter((_, i) => i !== index))
+          }
         />
       </div>
     );
@@ -258,6 +337,7 @@ const BulletinForm = () => {
 
       const created = response?.data;
       if (created?.id) {
+        await syncImages(created.id);
         navigateTo(
           boardThreadPath({
             ...created,
@@ -439,6 +519,27 @@ const BulletinForm = () => {
             {delayEnabled ? "Post delayed" : "+ Delay my post"}
           </button>
         ) : null}
+        {type !== PostType.Rides ? (
+          <button
+            type="button"
+            className="board-tab"
+            disabled={imageCount >= MAX_BOARD_IMAGES}
+            onClick={() => imageInput.current?.click()}
+          >
+            {imageCount >= MAX_BOARD_IMAGES ? "4 photos max" : "+ Add photos"}
+          </button>
+        ) : null}
+        <input
+          ref={imageInput}
+          type="file"
+          accept={BOARD_IMAGE_TYPES.join(",")}
+          multiple
+          className="board-file-input"
+          onChange={(event) => {
+            addImageFiles(event.target.files);
+            event.target.value = "";
+          }}
+        />
         {canPoll ? (
           <button
             type="button"
@@ -554,6 +655,7 @@ const BulletinForm = () => {
 
           {type === PostType.Rides ? null : startDateField()}
           {optionChips()}
+          {imagesField()}
           {canPoll && pollEnabled ? pollFields() : null}
 
           <div className="board-form__actions">
