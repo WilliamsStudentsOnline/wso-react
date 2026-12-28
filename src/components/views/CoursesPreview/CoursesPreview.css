@@ -2774,6 +2774,10 @@
   color: var(--text-muted);
 }
 
+.cp-tr-code--multi {
+  white-space: normal;
+}
+
 .cp-tr-offer-facts {
   grid-area: title;
   min-width: 0;

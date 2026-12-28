@@ -10,6 +10,8 @@ import {
   componentName,
   coursePagePath,
   codeDreqs,
+  groupCrossListed,
+  groupDreqs,
   hasMultipleCodes,
   liveSections,
   meetingText,
@@ -68,6 +70,8 @@ const CourseDetail = ({
   const sections = detail ? liveSections(detail.sections) : [];
   const components = new Set(sections.map((s) => s.component));
   const showCodes = hasMultipleCodes(sections);
+  const sectionGroups = groupCrossListed(sections);
+  const allCodes = sections.map((s) => s.code || "").filter(Boolean);
   const myEntry = strm && crseID ? my.find(crseID, strm) : undefined;
   const missing = (
     (myEntry &&
@@ -131,46 +135,75 @@ const CourseDetail = ({
               </tr>
             </thead>
             <tbody>
-              {sections.map((s) => (
-                <tr key={s.classNbr}>
-                  <td>
-                    <InstructorList instructors={s.instructors} />
-                  </td>
-                  <td>
-                    {components.size > 1 && (
-                      <span className="cp-grid-comp">{s.component}</span>
-                    )}
-                    {(s.meetings || []).length
-                      ? (s.meetings || []).map(meetingText).join(", ")
-                      : "TBA"}
-                  </td>
-                  <td>
-                    {s.classNbr}
-                    {showCodes && s.code && (
-                      <span className="cp-subtle">, {s.code}</span>
-                    )}
-                    {showCodes && detail && (
-                      <span className="cp-sec-dreq">
-                        <DreqBadges dreqs={codeDreqs(detail, s.code)} />
-                      </span>
-                    )}
-                  </td>
-                  {strm && (
-                    <td className="cp-sec-cell">
-                      {s.classNbr && (
-                        <SectionToggle
-                          chosen={!!my.bySection(strm, s.classNbr)}
-                          busy={busySection === s.classNbr}
-                          label={sectionName(s, showCodes)}
-                          section={s}
-                          strm={strm}
-                          onClick={() => toggleSection(s.classNbr || 0)}
-                        />
+              {sectionGroups.map((group) => {
+                const chosen =
+                  strm &&
+                  group.find(
+                    (m) => m.classNbr && my.bySection(strm, m.classNbr)
+                  );
+                const s = chosen || group[0];
+                const groupCodes = group
+                  .map((m) => m.code || "")
+                  .filter(Boolean)
+                  .sort();
+                const merged = groupCodes.length > 1;
+                return (
+                  <tr key={s.classNbr}>
+                    <td>
+                      <InstructorList instructors={s.instructors} />
+                    </td>
+                    <td>
+                      {components.size > 1 && (
+                        <span className="cp-grid-comp">{s.component}</span>
+                      )}
+                      {(s.meetings || []).length
+                        ? (s.meetings || []).map(meetingText).join(", ")
+                        : "TBA"}
+                    </td>
+                    <td>
+                      {merged ? (
+                        <span className="cp-subtle">
+                          {groupCodes.length === new Set(allCodes).size
+                            ? "All listings"
+                            : groupCodes.join(" / ")}
+                        </span>
+                      ) : (
+                        <>
+                          {s.classNbr}
+                          {showCodes && s.code && (
+                            <span className="cp-subtle">, {s.code}</span>
+                          )}
+                        </>
+                      )}
+                      {showCodes && detail && (
+                        <span className="cp-sec-dreq">
+                          <DreqBadges
+                            dreqs={
+                              merged
+                                ? groupDreqs(detail, groupCodes, allCodes)
+                                : codeDreqs(detail, s.code)
+                            }
+                          />
+                        </span>
                       )}
                     </td>
-                  )}
-                </tr>
-              ))}
+                    {strm && (
+                      <td className="cp-sec-cell">
+                        {s.classNbr && (
+                          <SectionToggle
+                            chosen={!!chosen}
+                            busy={group.some((m) => busySection === m.classNbr)}
+                            label={sectionName(s, showCodes && !merged)}
+                            section={s}
+                            strm={strm}
+                            onClick={() => toggleSection(s.classNbr || 0)}
+                          />
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}

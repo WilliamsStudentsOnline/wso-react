@@ -416,6 +416,48 @@ export const courseDreqs = (
 export const codeDreqs = (c: { byCode?: ByCode }, code?: string) =>
   dreqsByCode(c).filter((d) => d.codes && code && d.codes.includes(code));
 
+// cross-listings of one class come back as separate sections
+export const groupCrossListed = <
+  S extends {
+    component?: string;
+    section?: string;
+    status?: string;
+    meetings?: unknown[];
+    instructors?: unknown[];
+  },
+>(
+  sections: S[]
+) => {
+  const groups = new Map<string, S[]>();
+  sections.forEach((s) => {
+    const key = JSON.stringify([
+      s.component,
+      s.section,
+      s.status,
+      s.meetings || [],
+      s.instructors || [],
+    ]);
+    const group = groups.get(key);
+    if (group) group.push(s);
+    else groups.set(key, [s]);
+  });
+  return [...groups.values()];
+};
+
+export const groupDreqs = (
+  c: Partial<Record<DreqKey, boolean>> & { byCode?: ByCode },
+  groupCodes: string[],
+  allCodes: string[]
+) => {
+  if (allCodes.every((code) => groupCodes.includes(code))) {
+    return courseDreqs(c).filter((d) => d.codes || d.merged);
+  }
+  const seen = new Set<string>();
+  return groupCodes
+    .flatMap((code) => codeDreqs(c, code))
+    .filter((d) => !seen.has(d.key) && !!seen.add(d.key));
+};
+
 export type AttributeNames = Record<string, string>;
 
 export const attributeLabel = (code: string, names: AttributeNames = {}) =>
