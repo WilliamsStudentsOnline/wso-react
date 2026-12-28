@@ -41,6 +41,7 @@ import {
 import { Collapse } from "./Collapse";
 import { DeptProfsSkeleton, InlineSkeleton, RowSkeletons } from "./Skeletons";
 import {
+  activeFilterCount,
   advancedFilterCount,
   offeredText,
   AttributeNames,
@@ -710,6 +711,37 @@ const CoursesPreview = ({ page }: { page?: ExtraPage }) => {
   const toggleIn = <K extends keyof Filters>(key: K, value: unknown) =>
     setFilter(key, toggled(filters[key] as unknown[], value) as Filters[K]);
   const moreCount = advancedFilterCount(filters);
+  const activeFilters = activeFilterCount(filters);
+
+  const filterAnchor = useRef<HTMLDivElement>(null);
+  const [filtersOffscreen, setFiltersOffscreen] = useState(false);
+  const [dockOpen, setDockOpen] = useState(false);
+  useEffect(() => {
+    const el = filterAnchor.current;
+    if (!el) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      const above =
+        !entry.isIntersecting &&
+        entry.boundingClientRect.bottom < window.innerHeight / 2;
+      setFiltersOffscreen(above);
+      if (!above) setDockOpen(false);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [mode, strm, onPage]);
+
+  // keep the docked panel open by starting results just below the hidden filters
+  useEffect(() => {
+    const el = filterAnchor.current;
+    if (!dockOpen || !el) return;
+    const scroller = pageScroller();
+    const top =
+      scroller === document.scrollingElement
+        ? 0
+        : scroller.getBoundingClientRect().top;
+    scroller.scrollTop += el.getBoundingClientRect().bottom - top + 1;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
 
   const switchMode = (next: Mode) => {
     if (onPage || page) navigate(coursesPath);
@@ -914,6 +946,173 @@ const CoursesPreview = ({ page }: { page?: ExtraPage }) => {
     </>
   );
 
+  const filterControls = (suffix: string, docked = false) => {
+    const open = docked || moreOpen;
+    return (
+      <>
+        <SearchBar
+          id={`cp-search-term${suffix}`}
+          className="cp-search"
+          value={filters.q}
+          onChange={(v) => setFilter("q", v)}
+          onSubmit={blurSearch}
+          placeholder={`Search ${
+            termLabel || "this semester"
+          } by title, code, instructor${
+            hasDescriptions ? " or description" : ""
+          }`}
+        />
+        <div
+          className={
+            open ? "cp-filter-grid" : "cp-filter-grid cp-filter-grid--closed"
+          }
+        >
+          <div className={open ? "cp-filters cp-filters--open" : "cp-filters"}>
+            <Combobox
+              id={`cp-subject${suffix}`}
+              label="Subject"
+              placeholder="All subjects"
+              className="cp-combo--subject"
+              showValue
+              options={subjects}
+              value={filters.subject}
+              onChange={(v) => setFilter("subject", v)}
+            />
+            <Combobox
+              id={`cp-component${suffix}`}
+              label="Component"
+              placeholder="Any"
+              className="cp-combo--component"
+              showValue
+              options={components}
+              value={filters.component}
+              onChange={(v) => setFilter("component", v)}
+            />
+            <div className="cp-times">
+              <label className="cp-field">
+                <span>Earliest start</span>
+                <select
+                  value={filters.start}
+                  onChange={(e) => setFilter("start", e.target.value)}
+                >
+                  <option value="">Any time</option>
+                  {START_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="cp-field">
+                <span>Latest end</span>
+                <select
+                  value={filters.end}
+                  onChange={(e) => setFilter("end", e.target.value)}
+                >
+                  <option value="">Any time</option>
+                  {END_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <ChipGroup
+              label="Meets on"
+              options={DAYS.map((d): [string, string] => [d, d])}
+              selected={filters.days}
+              onToggle={(d) => toggleIn("days", d)}
+              className="cp-group--days"
+            />
+            {docked ? (
+              <div className="cp-filter-actions" />
+            ) : (
+              <div className="cp-filter-actions">
+                <span className="cp-pill-slot">
+                  <button
+                    type="button"
+                    className="cp-pill cp-pill-sizer"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                  >
+                    More (9) ▾
+                  </button>
+                  <button
+                    type="button"
+                    className={moreOpen ? "cp-pill on" : "cp-pill"}
+                    aria-expanded={moreOpen}
+                    aria-controls={`cp-more-filters${suffix}`}
+                    onClick={() => setMoreOpen(!moreOpen)}
+                  >
+                    More{moreCount ? ` (${moreCount})` : ""}{" "}
+                    <span aria-hidden="true">▾</span>
+                  </button>
+                </span>
+              </div>
+            )}
+          </div>
+          <div
+            className="cp-more-filters"
+            id={`cp-more-filters${suffix}`}
+            inert={!open}
+          >
+            <ChipGroup
+              label="Division"
+              options={DIVISION_OPTIONS}
+              selected={filters.divisions}
+              onToggle={(v) => toggleIn("divisions", v)}
+            />
+            <ChipGroup
+              label="Distribution"
+              options={DISTRIBUTION_OPTIONS}
+              selected={filters.distributions}
+              onToggle={(v) => toggleIn("distributions", v)}
+            />
+            <ChipGroup
+              label="Others"
+              options={OTHER_OPTIONS}
+              selected={filters.others}
+              onToggle={(v) => toggleIn("others", v)}
+            />
+            <ChipGroup
+              label="Level"
+              options={LEVEL_OPTIONS}
+              selected={filters.levels}
+              onToggle={(v) => toggleIn("levels", v)}
+            />
+            <div className="cp-filter-reset">
+              <ResetPill
+                onClick={() => {
+                  setFilters(EMPTY_FILTERS);
+                  setShown(PAGE);
+                }}
+              />
+            </div>
+            <div className="cp-filter-checks">
+              <label className="cp-check">
+                <input
+                  type="checkbox"
+                  checked={filters.hideCancelled}
+                  onChange={(e) => setFilter("hideCancelled", e.target.checked)}
+                />
+                Hide cancelled
+              </label>
+              <label className="cp-check">
+                <input
+                  type="checkbox"
+                  checked={filters.hideConflicts}
+                  onChange={(e) => setFilter("hideConflicts", e.target.checked)}
+                />
+                Hide conflicts with my current schedule
+              </label>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  };
+
   const openIndex = filtered.findIndex(
     (c) => `browse:${c.crseID}` === rows.selectedKey
   );
@@ -1038,172 +1237,52 @@ const CoursesPreview = ({ page }: { page?: ExtraPage }) => {
             ) : mode === "browse" ? (
               <>
                 {termHeader}
-                <SearchBar
-                  id="cp-search-term"
-                  className="cp-search"
-                  value={filters.q}
-                  onChange={(v) => setFilter("q", v)}
-                  onSubmit={blurSearch}
-                  placeholder={`Search ${
-                    termLabel || "this semester"
-                  } by title, code, instructor${
-                    hasDescriptions ? " or description" : ""
-                  }`}
-                />
-                <div
-                  className={
-                    moreOpen
-                      ? "cp-filter-grid"
-                      : "cp-filter-grid cp-filter-grid--closed"
-                  }
-                >
+                <div ref={filterAnchor}>{filterControls("")}</div>
+                {filtersOffscreen && (
                   <div
                     className={
-                      moreOpen ? "cp-filters cp-filters--open" : "cp-filters"
+                      dockOpen
+                        ? "cp-filter-dock cp-filter-dock--open"
+                        : "cp-filter-dock"
                     }
                   >
-                    <Combobox
-                      id="cp-subject"
-                      label="Subject"
-                      placeholder="All subjects"
-                      className="cp-combo--subject"
-                      showValue
-                      options={subjects}
-                      value={filters.subject}
-                      onChange={(v) => setFilter("subject", v)}
-                    />
-                    <Combobox
-                      id="cp-component"
-                      label="Component"
-                      placeholder="Any"
-                      className="cp-combo--component"
-                      showValue
-                      options={components}
-                      value={filters.component}
-                      onChange={(v) => setFilter("component", v)}
-                    />
-                    <div className="cp-times">
-                      <label className="cp-field">
-                        <span>Earliest start</span>
-                        <select
-                          value={filters.start}
-                          onChange={(e) => setFilter("start", e.target.value)}
-                        >
-                          <option value="">Any time</option>
-                          {START_OPTIONS.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="cp-field">
-                        <span>Latest end</span>
-                        <select
-                          value={filters.end}
-                          onChange={(e) => setFilter("end", e.target.value)}
-                        >
-                          <option value="">Any time</option>
-                          {END_OPTIONS.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    <ChipGroup
-                      label="Meets on"
-                      options={DAYS.map((d): [string, string] => [d, d])}
-                      selected={filters.days}
-                      onToggle={(d) => toggleIn("days", d)}
-                      className="cp-group--days"
-                    />
-                    <div className="cp-filter-actions">
-                      <span className="cp-pill-slot">
-                        <button
-                          type="button"
-                          className="cp-pill cp-pill-sizer"
-                          tabIndex={-1}
-                          aria-hidden="true"
-                        >
-                          More (9) ▾
-                        </button>
-                        <button
-                          type="button"
-                          className={moreOpen ? "cp-pill on" : "cp-pill"}
-                          aria-expanded={moreOpen}
-                          aria-controls="cp-more-filters"
-                          onClick={() => setMoreOpen(!moreOpen)}
-                        >
-                          More{moreCount ? ` (${moreCount})` : ""}{" "}
-                          <span aria-hidden="true">▾</span>
-                        </button>
-                      </span>
-                    </div>
-                  </div>
-                  <div
-                    className="cp-more-filters"
-                    id="cp-more-filters"
-                    inert={!moreOpen}
-                  >
-                    <ChipGroup
-                      label="Division"
-                      options={DIVISION_OPTIONS}
-                      selected={filters.divisions}
-                      onToggle={(v) => toggleIn("divisions", v)}
-                    />
-                    <ChipGroup
-                      label="Distribution"
-                      options={DISTRIBUTION_OPTIONS}
-                      selected={filters.distributions}
-                      onToggle={(v) => toggleIn("distributions", v)}
-                    />
-                    <ChipGroup
-                      label="Others"
-                      options={OTHER_OPTIONS}
-                      selected={filters.others}
-                      onToggle={(v) => toggleIn("others", v)}
-                    />
-                    <ChipGroup
-                      label="Level"
-                      options={LEVEL_OPTIONS}
-                      selected={filters.levels}
-                      onToggle={(v) => toggleIn("levels", v)}
-                    />
-                    <div className="cp-filter-reset">
-                      <ResetPill
-                        onClick={() => {
-                          setFilters(EMPTY_FILTERS);
-                          setShown(PAGE);
-                        }}
+                    {dockOpen && (
+                      <div
+                        className="cp-filter-dock-backdrop"
+                        aria-hidden="true"
+                        onClick={() => setDockOpen(false)}
                       />
+                    )}
+                    <div className="cp-filter-dock-bar">
+                      <button
+                        type="button"
+                        className={dockOpen ? "cp-pill on" : "cp-pill"}
+                        aria-expanded={dockOpen}
+                        aria-controls="cp-filter-dock-panel"
+                        onClick={() => setDockOpen(!dockOpen)}
+                      >
+                        Filters
+                        {courses || activeFilters
+                          ? ` (${[
+                              activeFilters && `${activeFilters} active`,
+                              courses && plural(filtered.length, "course"),
+                            ]
+                              .filter(Boolean)
+                              .join(", ")})`
+                          : ""}{" "}
+                        <span aria-hidden="true">{dockOpen ? "▴" : "▾"}</span>
+                      </button>
                     </div>
-                    <div className="cp-filter-checks">
-                      <label className="cp-check">
-                        <input
-                          type="checkbox"
-                          checked={filters.hideCancelled}
-                          onChange={(e) =>
-                            setFilter("hideCancelled", e.target.checked)
-                          }
-                        />
-                        Hide cancelled
-                      </label>
-                      <label className="cp-check">
-                        <input
-                          type="checkbox"
-                          checked={filters.hideConflicts}
-                          onChange={(e) =>
-                            setFilter("hideConflicts", e.target.checked)
-                          }
-                        />
-                        Hide conflicts with my current schedule
-                      </label>
-                    </div>
+                    {dockOpen && (
+                      <div
+                        className="cp-filter-dock-panel"
+                        id="cp-filter-dock-panel"
+                      >
+                        {filterControls("-dock", true)}
+                      </div>
+                    )}
                   </div>
-                </div>
-
+                )}
                 <p className="cp-count">
                   {courses === null || coursesStrm !== strm ? (
                     <InlineSkeleton width="11rem" />

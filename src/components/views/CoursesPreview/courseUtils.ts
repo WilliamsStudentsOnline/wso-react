@@ -190,6 +190,11 @@ export const advancedFilterCount = (f: Filters) =>
     (group) => group.length > 0
   ).length;
 
+export const activeFilterCount = (f: Filters) =>
+  [f.q, f.subject, f.component, f.start, f.end].filter(Boolean).length +
+  (f.days.length ? 1 : 0) +
+  advancedFilterCount(f);
+
 type Slot = { day: string; start: string; end: string };
 
 const slotsOf = (meetings: CoursesMeetingResponse[] = []) =>
