@@ -20,7 +20,7 @@ type SavedState = {
 
 const SAVE_DELAY_MS = 500;
 
-// Server copy wins on load; a schedule that only exists in this browser is uploaded
+// Server copy wins on load
 export const useSchedulerSync = () => {
   const dispatch = useAppDispatch();
   const authReady = useAppSelector(getAuthReady);
