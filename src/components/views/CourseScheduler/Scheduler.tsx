@@ -9,7 +9,6 @@ import axios from "axios";
 // Component imports
 import "../../stylesheets/Scheduler.css";
 import Catalog from "./Catalog";
-import NotificationList from "./NotificationList";
 import SubMenu from "./SubMenu";
 import Search from "./Search";
 import Timetable from "./Timetable";
@@ -119,7 +118,6 @@ const Scheduler = ({
         <h1>Course Scheduler</h1>
         <Link to="/factrak">Try the new Factrak</Link>
       </div>
-      <NotificationList />
       <div className="row">
         <div className="sub-menu-column">
           <SubMenu />

@@ -4,8 +4,6 @@ type State = { schedulerUtilState: SchedulerUtilState };
 
 const getCurrSubMenu = ({ schedulerUtilState }: State) =>
   schedulerUtilState.active;
-const getNotifications = ({ schedulerUtilState }: State) =>
-  schedulerUtilState.notifications;
 const getSemester = ({ schedulerUtilState }: State) =>
   schedulerUtilState.semester;
 const getTimeFormat = ({ schedulerUtilState }: State) =>
@@ -13,10 +11,4 @@ const getTimeFormat = ({ schedulerUtilState }: State) =>
 const getOrientation = ({ schedulerUtilState }: State) =>
   schedulerUtilState.horizontal;
 
-export {
-  getCurrSubMenu,
-  getNotifications,
-  getSemester,
-  getTimeFormat,
-  getOrientation,
-};
+export { getCurrSubMenu, getSemester, getTimeFormat, getOrientation };

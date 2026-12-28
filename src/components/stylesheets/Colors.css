@@ -194,11 +194,6 @@
   --color-additional-options-container-bg: var(--surface-page);
   --color-additional-options-reset-filters-button-bg: var(--brand-tint-strong);
   --color-additional-options-reset-filters-button-fg: var(--brand-deep);
-  /* notification colors */
-  --color-notification-bg: var(--surface-page);
-  --color-notification-ack-bg: var(--surface-zebra);
-  --color-notification-ack-border: var(--border-default);
-  --color-notification-button: var(--brand-deep);
   /* spinner colors */
   --color-spinner-border: var(--border-default);
   --color-spinner-border-top: var(--brand-bar);
