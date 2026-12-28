@@ -20,6 +20,11 @@ import {
 
 type BoardPost = NonNullable<BoardThread["posts"]>[number];
 
+const showAlert = (messages: string[]) => {
+  // eslint-disable-next-line no-alert
+  window.alert(messages.join("\n"));
+};
+
 const BulletinShow = () => {
   const wso = useAppSelector(getWSO);
   const currUser = useAppSelector(getCurrUser);
@@ -30,7 +35,6 @@ const BulletinShow = () => {
   const [thread, updateThread] = useState<BoardThread | undefined>(undefined);
   const [posts, updatePosts] = useState<BoardPost[] | null>(null);
   const [reply, updateReply] = useState("");
-  const [errors, updateErrors] = useState<string[]>([]);
   const [flagged, updateFlagged] = useState(false);
 
   const deleteHandler = async () => {
@@ -72,21 +76,20 @@ const BulletinShow = () => {
       });
       const created = response.data;
       if (!created) {
-        updateErrors(["Failed to post reply."]);
+        showAlert(["Failed to post reply."]);
         return;
       }
       updatePosts((prev) => (prev || []).concat([created]));
       updateReply("");
-      updateErrors([]);
     } catch (error) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const e = error as any;
       if (e?.message) {
-        updateErrors([e.message]);
+        showAlert([e.message]);
       } else if (e?.errors) {
-        updateErrors(e.errors);
+        showAlert(e.errors);
       } else {
-        updateErrors(["Failed to post reply."]);
+        showAlert(["Failed to post reply."]);
       }
     }
   };
@@ -231,14 +234,6 @@ const BulletinShow = () => {
             value={reply}
             onChange={(event) => updateReply(event.target.value)}
           />
-          {errors.length > 0 && (
-            <div id="errors">
-              <b>Please correct the following error(s):</b>
-              {errors.map((msg) => (
-                <p key={msg}>{msg}</p>
-              ))}
-            </div>
-          )}
           <Button type="submit" variant="submit">
             Submit
           </Button>

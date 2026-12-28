@@ -16,6 +16,11 @@ import "./BoardFeed.css";
 const MIN_POLL_OPTIONS = 2;
 const POLL_SLOTS = 4;
 
+const showErrors = (messages: string[]) => {
+  // eslint-disable-next-line no-alert
+  window.alert(messages.join("\n"));
+};
+
 const endOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59);
 
@@ -47,8 +52,8 @@ const BulletinForm = () => {
     Array(POLL_SLOTS).fill("")
   );
   const [pollCloses, updatePollCloses] = useState<Date | null>(null);
+  const [delayEnabled, updateDelayEnabled] = useState(false);
   const [repliesEnabled, updateRepliesEnabled] = useState(true);
-  const [errors, updateErrors] = useState<string[]>([]);
   const editing = Boolean(params.bulletinID);
 
   useEffect(() => {
@@ -80,6 +85,9 @@ const BulletinForm = () => {
             updateType(thread.type as PostType);
           }
           updateTitle(thread.title ?? "");
+          if (thread.startsAt && new Date(thread.startsAt) > new Date()) {
+            updateDelayEnabled(true);
+          }
           updateStartDate(() => {
             if (thread.startsAt) return new Date(thread.startsAt);
             return new Date();
@@ -104,7 +112,7 @@ const BulletinForm = () => {
   }, [wso, params.bulletinID, params.type, navigateTo]);
 
   const startDateField = () => {
-    if (type !== PostType.Announcements && type !== PostType.Rides) return null;
+    if (type !== PostType.Announcements || !delayEnabled) return null;
 
     return (
       <div className="field">
@@ -112,6 +120,8 @@ const BulletinForm = () => {
           <b>Show my post starting on</b>
         </h5>
         <DatePicker
+          clearIcon={null}
+          minDate={new Date()}
           value={startDate}
           onChange={(value) => {
             if (value instanceof Date) updateStartDate(value);
@@ -127,18 +137,18 @@ const BulletinForm = () => {
     event.preventDefault();
 
     if (!body.trim()) {
-      updateErrors(["Message is empty."]);
+      showErrors(["Message is empty."]);
       return;
     }
     if (type !== PostType.Rides && !title.trim()) {
-      updateErrors(["Title is empty."]);
+      showErrors(["Title is empty."]);
       return;
     }
 
     const withPoll = type === PostType.Discussions && !editing && pollEnabled;
     const options = pollOptions.map((o) => o.trim()).filter(Boolean);
     if (withPoll && options.length < MIN_POLL_OPTIONS) {
-      updateErrors([`Polls need at least ${MIN_POLL_OPTIONS} options.`]);
+      showErrors([`Polls need at least ${MIN_POLL_OPTIONS} options.`]);
       return;
     }
 
@@ -212,26 +222,11 @@ const BulletinForm = () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const e = error as any;
       if ("errors" in e) {
-        updateErrors(e.errors);
+        showErrors(e.errors);
       } else {
-        updateErrors([e.message]);
+        showErrors([e.message]);
       }
     }
-  };
-
-  const generateErrors = () => {
-    if (errors && errors.length > 0) {
-      return (
-        <div id="errors">
-          <b>Please correct the following error(s):</b>
-          {errors.map((msg) => (
-            <p key={msg}>{msg}</p>
-          ))}
-        </div>
-      );
-    }
-
-    return null;
   };
 
   const typeChips = () => {
@@ -370,26 +365,45 @@ const BulletinForm = () => {
     </>
   );
 
-  const pollToggle = () => {
-    if (type !== PostType.Discussions || editing) return null;
-    return (
-      <>
-        <div className="field">
-          <div className="board-tabs">
-            <button
-              type="button"
-              className={`board-tab${pollEnabled ? " is-active" : ""}`}
-              aria-pressed={pollEnabled}
-              onClick={() => updatePollEnabled((prev) => !prev)}
-            >
-              {pollEnabled ? "Poll added" : "+ Add a poll"}
-            </button>
-          </div>
-        </div>
-        {pollEnabled ? pollFields() : null}
-      </>
-    );
-  };
+  const canPoll = type === PostType.Discussions && !editing;
+
+  const optionChips = () => (
+    <div className="field">
+      <div className="board-tabs">
+        <button
+          type="button"
+          className={`board-tab${repliesEnabled ? " is-active" : ""}`}
+          aria-pressed={repliesEnabled}
+          onClick={() => updateRepliesEnabled((prev) => !prev)}
+        >
+          {repliesEnabled ? "Replies enabled" : "Replies disabled"}
+        </button>
+        {type === PostType.Announcements ? (
+          <button
+            type="button"
+            className={`board-tab${delayEnabled ? " is-active" : ""}`}
+            aria-pressed={delayEnabled}
+            onClick={() => {
+              if (delayEnabled) updateStartDate(new Date());
+              updateDelayEnabled(!delayEnabled);
+            }}
+          >
+            {delayEnabled ? "Post delayed" : "+ Delay my post"}
+          </button>
+        ) : null}
+        {canPoll ? (
+          <button
+            type="button"
+            className={`board-tab${pollEnabled ? " is-active" : ""}`}
+            aria-pressed={pollEnabled}
+            onClick={() => updatePollEnabled((prev) => !prev)}
+          >
+            {pollEnabled ? "Poll added" : "+ Add a poll"}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
 
   const titleField = () => {
     if (type === PostType.Rides) return null;
@@ -411,7 +425,6 @@ const BulletinForm = () => {
     <article className="list-creation board-form">
       <section>
         <form onSubmit={submitHandler}>
-          {generateErrors()}
           {typeChips()}
 
           {type === PostType.Rides ? rideSpecificFields() : titleField()}
@@ -428,20 +441,8 @@ const BulletinForm = () => {
           </div>
 
           {type === PostType.Rides ? null : startDateField()}
-          {pollToggle()}
-
-          <div className="field">
-            <div className="board-tabs">
-              <button
-                type="button"
-                className={`board-tab${repliesEnabled ? " is-active" : ""}`}
-                aria-pressed={repliesEnabled}
-                onClick={() => updateRepliesEnabled((prev) => !prev)}
-              >
-                {repliesEnabled ? "Replies enabled" : "Replies disabled"}
-              </button>
-            </div>
-          </div>
+          {optionChips()}
+          {canPoll && pollEnabled ? pollFields() : null}
 
           <div className="board-form__actions">
             <input
