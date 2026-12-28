@@ -1,19 +1,15 @@
 import type { Reducer } from "@reduxjs/toolkit";
 import {
   SUBMENU_CHANGE,
-  ADD_NOTIF,
-  REMOVE_NOTIF,
   CHANGE_SEMESTER,
   CHANGE_TIME_FORMAT,
   CHANGE_ORIENTATION,
   UPDATE_STATE,
 } from "../constants/actionTypes";
 import type { SchedulerUtilAction } from "../actions/schedulerUtils";
-import type { Notification } from "../lib/scheduler";
 
 export type SchedulerUtilState = {
   active: string;
-  notifications: Notification[];
   semester: number;
   twelveHour: boolean;
   horizontal: boolean;
@@ -26,7 +22,6 @@ type Action<T extends SchedulerUtilAction["type"]> = Extract<
 
 const INITIAL_STATE: SchedulerUtilState = {
   active: "Timetable",
-  notifications: [],
   semester: 0,
   twelveHour: true,
   horizontal: false,
@@ -37,31 +32,6 @@ const changeActive = (
   action: Action<typeof SUBMENU_CHANGE>
 ) => {
   return { ...state, active: action.newState };
-};
-
-const addNotification = (
-  state: SchedulerUtilState,
-  action: Action<typeof ADD_NOTIF>
-) => {
-  return {
-    ...state,
-    notifications: [...state.notifications, action.notification],
-  };
-};
-
-const removeNotification = (
-  state: SchedulerUtilState,
-  action: Action<typeof REMOVE_NOTIF>
-) => {
-  return {
-    ...state,
-    notifications: state.notifications.filter((notification) => {
-      return (
-        notification.title !== action.notification.title &&
-        notification.body !== action.notification.body
-      );
-    }),
-  };
 };
 
 const changeSemester = (
@@ -99,10 +69,6 @@ function schedulerUtilReducer(
   switch (action.type) {
     case SUBMENU_CHANGE:
       return changeActive(state, action);
-    case ADD_NOTIF:
-      return addNotification(state, action);
-    case REMOVE_NOTIF:
-      return removeNotification(state, action);
     case CHANGE_SEMESTER:
       return changeSemester(state, action);
     case CHANGE_TIME_FORMAT:

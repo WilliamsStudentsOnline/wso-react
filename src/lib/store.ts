@@ -21,7 +21,7 @@ const persistedAuthReducer = persistReducer(
 );
 
 const persistedCourseSchedulerReducer = persistReducer(
-  { key: "courseScheduler", storage, blacklist: ["notifications"] },
+  { key: "courseScheduler", storage },
   schedulerUtilReducer
 );
 

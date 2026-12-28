@@ -3,8 +3,6 @@ import utilReducer from "../../reducers/schedulerUtils";
 import type { SchedulerUtilState } from "../../reducers/schedulerUtils";
 import {
   SUBMENU_CHANGE,
-  ADD_NOTIF,
-  REMOVE_NOTIF,
   CHANGE_SEMESTER,
   CHANGE_TIME_FORMAT,
   CHANGE_ORIENTATION,
@@ -69,54 +67,6 @@ describe("Utility reducer", () => {
     );
 
     expect(changedState).toEqual(expectedNewState);
-  });
-
-  it("adds notifications", () => {
-    const notification = {
-      type: "SUCCESS",
-      title: "Title",
-      body: "Body",
-    };
-
-    const action = {
-      type: ADD_NOTIF,
-      notification,
-    };
-
-    const previousState = { notifications: [], error: null };
-    const expectedNewState = { notifications: [notification], error: null };
-
-    deepFreeze(previousState);
-    const newState = utilReducer(
-      previousState as unknown as SchedulerUtilState,
-      action
-    );
-
-    expect(newState).toEqual(expectedNewState);
-  });
-
-  it("removes notifications", () => {
-    const notification = {
-      type: "SUCCESS",
-      title: "Title",
-      body: "Body",
-    };
-
-    const action = {
-      type: REMOVE_NOTIF,
-      notification,
-    };
-
-    const previousState = { notifications: [notification], error: null };
-    const expectedNewState = { notifications: [], error: null };
-
-    deepFreeze(previousState);
-    const newState = utilReducer(
-      previousState as unknown as SchedulerUtilState,
-      action
-    );
-
-    expect(newState).toEqual(expectedNewState);
   });
 
   it("Toggles Orientation", () => {

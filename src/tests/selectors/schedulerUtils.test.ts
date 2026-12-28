@@ -1,6 +1,5 @@
 import {
   getCurrSubMenu,
-  getNotifications,
   getSemester,
   getTimeFormat,
   getOrientation,
@@ -11,13 +10,6 @@ describe("Utility Selector", () => {
   const INITIAL_STATE = {
     schedulerUtilState: {
       active: "Timetable",
-      notifications: [
-        {
-          type: "SUCCESS",
-          title: "Title",
-          body: "Body",
-        },
-      ],
       semester: 2,
       twelveHour: true,
       horizontal: false,
@@ -34,18 +26,6 @@ describe("Utility Selector", () => {
     const expectedTwelveHour = true;
     const twelveHour = getTimeFormat(INITIAL_STATE);
     expect(twelveHour).toEqual(expectedTwelveHour);
-  });
-
-  it("retrieves notifications", () => {
-    const expectedNotification = [
-      {
-        type: "SUCCESS",
-        title: "Title",
-        body: "Body",
-      },
-    ];
-    const notification = getNotifications(INITIAL_STATE);
-    expect(notification).toEqual(expectedNotification);
   });
 
   it("retrieves active state", () => {

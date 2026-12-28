@@ -54,12 +54,6 @@ export type Catalog = {
   updateTime?: string;
 };
 
-export type Notification = {
-  notifType: string;
-  title: string;
-  body: string;
-};
-
 const ADDED_KEY = "added";
 
 export const loadAddedKeys = (): string | null =>
