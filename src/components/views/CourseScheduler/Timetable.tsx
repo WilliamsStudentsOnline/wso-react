@@ -1,5 +1,5 @@
 // React imports
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { connect, ConnectedProps } from "react-redux";
 
 // External imports
@@ -31,6 +31,14 @@ import {
   changeOrientation,
 } from "../../../actions/schedulerUtils";
 import { DATES, SEMESTERS } from "../../../constants/constants";
+import { getCurrUser, getWSO } from "../../../lib/authSlice";
+import { useAppSelector } from "../../../lib/store";
+import {
+  exportMeetingsGoogleCalendar,
+  exportMeetingsICS,
+  hasTermDates,
+  TermDates,
+} from "../CoursesPreview/scheduleExport";
 import type { AppDispatch, RootState } from "../../../lib/store";
 
 type Semester = "Fall" | "Winter" | "Spring";
@@ -67,6 +75,17 @@ const Timetable = ({
   hidden = [],
 }: ConnectedProps<typeof connector>) => {
   const [sortOrder, updateSortOrder] = useState("Alphabetical(A-Z)");
+  const wso = useAppSelector(getWSO);
+  const user = useAppSelector(getCurrUser);
+  const [terms, setTerms] = useState<Array<TermDates & { strm?: number }>>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    wso.coursesService
+      .listCourseTerms()
+      .then((res) => setTerms(res.data || []))
+      .catch(() => {});
+  }, [user, wso]);
 
   const courseShortTitle = (course: CatalogCourse) => {
     return course.department + course.number;
@@ -129,7 +148,38 @@ const Timetable = ({
       });
   };
 
+  const strm = semAddedVisible[0]?.semID;
+  const term = terms.find((t) => t.strm === strm);
+
+  const termMeetings = () =>
+    semAddedVisible.flatMap((course) =>
+      (course.meetings || [])
+        .filter((meeting) => meeting.days !== "FORG")
+        .map((meeting, i) => ({
+          uid: `${course.semID}-${course.peoplesoftNumber}-${i}`,
+          summary: courseString(course),
+          location: meeting.facility || undefined,
+          description: course.descriptionSearch || undefined,
+          days: meeting.days,
+          start: meeting.start,
+          end: meeting.end,
+        }))
+    );
+
+  const exportGoogleCalendar = () =>
+    exportMeetingsGoogleCalendar(termMeetings(), term)
+      .then((n) =>
+        window.alert(
+          `Added ${n} ${n === 1 ? "class" : "classes"} to Google Calendar.`
+        )
+      )
+      .catch((err: Error) => window.alert(err.message));
+
   const exportICS = () => {
+    if (strm && hasTermDates(term)) {
+      exportMeetingsICS(termMeetings(), strm, term);
+      return;
+    }
     let calendar =
       "BEGIN:VCALENDAR\nVERSION:2.0\nCALSCALE:GREGORIAN\nMETHOD:PUBLISH\n";
     const timeZone = "TZID=America/New_York:";
@@ -310,6 +360,12 @@ const Timetable = ({
           <i className="material-icons">calendar_today</i>
           <span>Export to .ics</span>
         </button>
+        {hasTermDates(term) && (
+          <button onClick={exportGoogleCalendar} type="button">
+            <i className="material-icons">event</i>
+            <span>Export to GCal</span>
+          </button>
+        )}
         <button onClick={() => timeFormatChange(!twelveHour)} type="button">
           <i className="material-icons">access_time</i>
           <span>{twelveHour ? "12-Hour Time" : "24-Hour Time"}</span>

@@ -57,11 +57,17 @@ const localDate = (iso: string) => {
   return new Date(y, m - 1, d);
 };
 
-export const scheduleEvents = (
-  entries: MyCourse[],
-  strm: number,
-  term?: TermDates
-) => {
+export type Meeting = {
+  uid: string;
+  summary: string;
+  location?: string;
+  description?: string;
+  days?: string;
+  start?: string;
+  end?: string;
+};
+
+export const meetingEvents = (meetings: Meeting[], term?: TermDates) => {
   if (!term || !term.startDate || !term.endDate) return [];
   const first = localDate(term.startDate);
   const [ey, em, ed] = term.endDate.split("-").map(Number);
@@ -74,41 +80,58 @@ export const scheduleEvents = (
   )}Z`;
   const skips = (term.skipDates || []).map(localDate);
   const events: ScheduleEvent[] = [];
-  entries.forEach((e) =>
-    (e.sections || []).forEach((s) =>
-      (s.meetings || []).forEach((m, i) => {
-        const days = normalizeDays(m.days)
-          .split("")
-          .filter((d) => BYDAY[d]);
-        if (!days.length || !m.start || !m.end) return;
-        const date = new Date(first);
-        while (!days.some((d) => JS_DAY[d] === date.getDay())) {
-          date.setDate(date.getDate() + 1);
-        }
-        const start = hhmm(m.start);
-        const skipped = skips
-          .filter((d) => days.some((day) => JS_DAY[day] === d.getDay()))
-          .map((d) => `${ymd(d)}T${start.replace(":", "")}00`);
-        events.push({
-          uid: `${strm}-${s.classNbr}-${i}`,
-          summary: `${s.code || firstCode(e)} ${s.component || ""}`.trim(),
-          location: m.facility || undefined,
-          description: e.title || undefined,
-          date,
-          start,
-          end: hhmm(m.end),
-          rrule: `RRULE:FREQ=WEEKLY;UNTIL=${until};BYDAY=${days
-            .map((d) => BYDAY[d])
-            .join(",")}`,
-          exdate: skipped.length
-            ? `EXDATE;TZID=${TZ}:${skipped.join(",")}`
-            : undefined,
-        });
-      })
-    )
-  );
+  meetings.forEach((m) => {
+    const days = normalizeDays(m.days)
+      .split("")
+      .filter((d) => BYDAY[d]);
+    if (!days.length || !m.start || !m.end) return;
+    const date = new Date(first);
+    while (!days.some((d) => JS_DAY[d] === date.getDay())) {
+      date.setDate(date.getDate() + 1);
+    }
+    const start = hhmm(m.start);
+    const skipped = skips
+      .filter((d) => days.some((day) => JS_DAY[day] === d.getDay()))
+      .map((d) => `${ymd(d)}T${start.replace(":", "")}00`);
+    events.push({
+      uid: m.uid,
+      summary: m.summary,
+      location: m.location,
+      description: m.description,
+      date,
+      start,
+      end: hhmm(m.end),
+      rrule: `RRULE:FREQ=WEEKLY;UNTIL=${until};BYDAY=${days
+        .map((d) => BYDAY[d])
+        .join(",")}`,
+      exdate: skipped.length
+        ? `EXDATE;TZID=${TZ}:${skipped.join(",")}`
+        : undefined,
+    });
+  });
   return events;
 };
+
+const courseMeetings = (entries: MyCourse[], strm: number): Meeting[] =>
+  entries.flatMap((e) =>
+    (e.sections || []).flatMap((s) =>
+      (s.meetings || []).map((m, i) => ({
+        uid: `${strm}-${s.classNbr}-${i}`,
+        summary: `${s.code || firstCode(e)} ${s.component || ""}`.trim(),
+        location: m.facility || undefined,
+        description: e.title || undefined,
+        days: m.days,
+        start: m.start,
+        end: m.end,
+      }))
+    )
+  );
+
+export const scheduleEvents = (
+  entries: MyCourse[],
+  strm: number,
+  term?: TermDates
+) => meetingEvents(courseMeetings(entries, strm), term);
 
 const escapeText = (s: string) =>
   s
@@ -129,11 +152,7 @@ const download = (href: string, name: string) => {
 const fileBase = (strm: number) =>
   `WSO ${strmLabel(strm)}`.replace(/\s+/g, "_");
 
-export const exportICS = (
-  entries: MyCourse[],
-  strm: number,
-  term?: TermDates
-) => {
+const downloadICS = (events: ScheduleEvent[], strm: number) => {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -141,7 +160,7 @@ export const exportICS = (
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ];
-  scheduleEvents(entries, strm, term).forEach((ev) => {
+  events.forEach((ev) => {
     const time = (t: string) => `${ymd(ev.date)}T${t.replace(":", "")}00`;
     lines.push(
       "BEGIN:VEVENT",
@@ -222,12 +241,7 @@ const googleToken = () =>
       )
   );
 
-export const exportGoogleCalendar = async (
-  entries: MyCourse[],
-  strm: number,
-  term?: TermDates
-) => {
-  const events = scheduleEvents(entries, strm, term);
+const insertGoogleEvents = async (events: ScheduleEvent[]) => {
   if (!events.length) return 0;
   const token = await googleToken();
   const results = await Promise.all(
@@ -260,6 +274,29 @@ export const exportGoogleCalendar = async (
   }
   return added;
 };
+
+export const exportICS = (
+  entries: MyCourse[],
+  strm: number,
+  term?: TermDates
+) => downloadICS(scheduleEvents(entries, strm, term), strm);
+
+export const exportMeetingsICS = (
+  meetings: Meeting[],
+  strm: number,
+  term?: TermDates
+) => downloadICS(meetingEvents(meetings, term), strm);
+
+export const exportGoogleCalendar = (
+  entries: MyCourse[],
+  strm: number,
+  term?: TermDates
+) => insertGoogleEvents(scheduleEvents(entries, strm, term));
+
+export const exportMeetingsGoogleCalendar = (
+  meetings: Meeting[],
+  term?: TermDates
+) => insertGoogleEvents(meetingEvents(meetings, term));
 
 export const exportPNG = (node: HTMLElement, strm: number) => {
   const bg = getComputedStyle(document.body).backgroundColor;

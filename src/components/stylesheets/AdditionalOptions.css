@@ -2,6 +2,8 @@
   top: 15px;
   position: -webkit-sticky;
   position: sticky;
+  max-height: calc(100vh - 30px);
+  overflow-y: auto;
 }
 
 .additional-options-container {
