@@ -1,6 +1,7 @@
 // React imports
 import React, { useEffect } from "react";
 import { connect, ConnectedProps } from "react-redux";
+import { Link } from "react-router";
 
 // External imports
 import axios from "axios";
@@ -13,6 +14,7 @@ import SubMenu from "./SubMenu";
 import Search from "./Search";
 import Timetable from "./Timetable";
 import AdditionalOptions from "./AdditionalOptions";
+import { useSchedulerSync } from "./useSchedulerSync";
 
 // Redux (Selector, Reducer, Actions) imports
 import { getCurrSubMenu } from "../../../selectors/schedulerUtils";
@@ -44,7 +46,9 @@ const Scheduler = ({
   loadCatalog,
 }: ConnectedProps<typeof connector>) => {
   const token = useAppSelector(getAPIToken);
+  const synced = useSchedulerSync();
   useEffect(() => {
+    if (!synced) return;
     const loadCatalogCourses = (prohibitFactrak = false) => {
       // if logged in as student, fetch catalog with factrak reviews
       let jsonURL = "/courses.json";
@@ -78,7 +82,7 @@ const Scheduler = ({
 
     loadCatalogCourses();
     doUpdateSemester(DEFAULT_SEMESTER_INDEX);
-  }, [doUpdateSemester, loadCatalog, token]);
+  }, [doUpdateSemester, loadCatalog, token, synced]);
 
   useEffect(() => {
     if (active !== "Catalog" && active !== "Timetable") {
@@ -113,6 +117,7 @@ const Scheduler = ({
     <div className="app">
       <div className="app-header">
         <h1>Course Scheduler</h1>
+        <Link to="/factrak">Try the new Factrak</Link>
       </div>
       <NotificationList />
       <div className="row">
