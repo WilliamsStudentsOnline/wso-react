@@ -167,25 +167,21 @@ const Course = ({
 
   const courseTime = () => {
     if (!course.meetings) return "";
-
-    let result = " ";
-
-    course.meetings.forEach((meeting) => {
-      result += `${meeting.days}`;
-      if (meeting.start && meeting.end) {
-        result += `${
-          twelveHour
-            ? dayjs(meeting.start, "HH:mm").format("h:mmA")
-            : meeting.start
-        } - ${
-          twelveHour ? dayjs(meeting.end, "HH:mm").format("h:mmA") : meeting.end
-        } `;
-      }
-
-      result += `${meeting.facility}`;
-    });
-
-    return result;
+    const fmt = (t: string) =>
+      twelveHour ? dayjs(t, "HH:mm").format("h:mmA") : t;
+    return ` ${course.meetings
+      .map((meeting) =>
+        [
+          meeting.days,
+          meeting.start && meeting.end
+            ? `${fmt(meeting.start)} - ${fmt(meeting.end)}`
+            : "",
+          meeting.facility,
+        ]
+          .filter(Boolean)
+          .join(" ")
+      )
+      .join(" · ")}`;
   };
 
   const toggleBody = (event: React.MouseEvent<HTMLDivElement>) => {
