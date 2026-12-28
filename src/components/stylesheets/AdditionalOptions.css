@@ -4,6 +4,8 @@
   position: sticky;
   max-height: calc(100vh - 30px);
   overflow-y: auto;
+  /* clears the floating feedback button */
+  padding-bottom: 4rem;
 }
 
 .additional-options-container {
