@@ -850,7 +850,7 @@ axe-core@^4.10.0:
   resolved "https://registry.yarnpkg.com/axe-core/-/axe-core-4.14.1.tgz#14d8a6f3f085afd126b8b5ca1e42e50e17fb1d99"
   integrity sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==
 
-axios@^1.21.1:
+axios@^1.21.1, axios@^1.22.0:
   version "1.21.1"
   resolved "https://registry.yarnpkg.com/axios/-/axios-1.21.1.tgz#e15d57924d677aea9adb9f06b112b13b9ea0b9dd"
   integrity sha512-6eI5Q/Y4u/Um9dDlsRoq5pY2rxnUTv+L4PpLitnbk/i4jb3MxLZ5CsN5Ih3IysbeRYK4pR+P7qfMsOQl9fwwFQ==
@@ -3917,11 +3917,11 @@ wsl-utils@^1.0.0:
     is-wsl "^3.1.0"
     powershell-utils "^0.2.0"
 
-"wso-api-client@git+https://github.com/WilliamsStudentsOnline/wso-api-client.git#v2026.12.09":
+"wso-api-client@git+https://github.com/WilliamsStudentsOnline/wso-api-client.git#v2026.12.28":
   version "24.11.10"
-  resolved "git+https://github.com/WilliamsStudentsOnline/wso-api-client.git#970c514badd763b62b21dc7abbbc42d332081f20"
+  resolved "git+https://github.com/WilliamsStudentsOnline/wso-api-client.git#e5ab73c2f3519154c412dcb342dc253d7b15c2eb"
   dependencies:
-    axios "^1.21.1"
+    axios "^1.22.0"
     jwt-decode "^3.1.2"
 
 xml-name-validator@^5.0.0:

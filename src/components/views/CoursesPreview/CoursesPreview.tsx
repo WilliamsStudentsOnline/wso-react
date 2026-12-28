@@ -967,6 +967,7 @@ const CoursesPreview = ({ page }: { page?: ExtraPage }) => {
               active: page === "policy",
               onClick: () => navigate(`${coursesPath}/policy`),
             },
+            { to: "/schedulecourses", label: "Classic scheduler" },
           ]}
         />
         <div className="container">
