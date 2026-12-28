@@ -13,15 +13,22 @@ import {
 import storage from "redux-persist/lib/storage";
 
 import queryBuilderReducer from "../lib/queryBuilderSlice";
-import { authReducer } from "../reducers";
+import { courseReducer, schedulerUtilReducer, authReducer } from "../reducers";
 
 const persistedAuthReducer = persistReducer(
   { key: "auth", storage, whitelist: ["identityToken"] },
   authReducer
 );
 
+const persistedCourseSchedulerReducer = persistReducer(
+  { key: "courseScheduler", storage, blacklist: ["notifications"] },
+  schedulerUtilReducer
+);
+
 const store = configureStore({
   reducer: {
+    courseState: courseReducer,
+    schedulerUtilState: persistedCourseSchedulerReducer,
     authState: persistedAuthReducer,
     queryBuilder: queryBuilderReducer,
   },

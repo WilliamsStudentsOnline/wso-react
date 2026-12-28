@@ -31,6 +31,7 @@ import usePageTracking from "../lib/usePageTracking";
 import { WSOToken } from "../lib/types";
 
 // More component imports
+const Scheduler = lazy(() => import("./views/CourseScheduler/Scheduler"));
 const About = lazy(() => import("./views/Misc/About"));
 const Team = lazy(() => import("./views/Misc/Team"));
 const MobilePrivacyPolicy = lazy(
@@ -222,10 +223,7 @@ const App = () => {
               </RequireScope>
             }
           />
-          <Route
-            path="schedulecourses/*"
-            element={<Navigate to="/factrak" replace />}
-          />
+          <Route path="schedulecourses" element={<Scheduler />} />
           <Route path="dining/*" element={<DiningMain />} />
           <Route
             path="daily-messages/calendar/:month?"
