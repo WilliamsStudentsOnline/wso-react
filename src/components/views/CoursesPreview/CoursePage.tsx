@@ -26,6 +26,8 @@ import {
   codeDreqs,
   courseDreqs,
   coursePagePath,
+  groupCrossListed,
+  groupDreqs,
   hasMultipleCodes,
   meetingText,
   sectionName,
@@ -245,6 +247,8 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
     (detail && detail.term && detail.term.label) || termLabelOf(history, strm);
   const sections = (detail && detail.sections) || [];
   const showCodes = hasMultipleCodes(sections);
+  const sectionGroups = groupCrossListed(sections);
+  const allCodes = sections.map((s) => s.code || "").filter(Boolean);
   const termOptions: CoursesTermResponse[] = history.map((h) => ({
     strm: h.strm,
     label: h.label,
@@ -434,71 +438,98 @@ const CoursePage = ({ crseID, attributeNames }: CoursePageProps) => {
           {sections.length > 0 && (
             <div className="cp-side-block">
               <ul className="cp-sections">
-                {sections.map((s) => (
-                  <li
-                    key={s.classNbr}
-                    className={
-                      s.status === "cancelled"
-                        ? "cp-section cp-section--cancelled"
-                        : "cp-section"
-                    }
-                  >
-                    <div className="cp-section-head">
-                      <strong>
-                        {s.component} {s.section}
-                      </strong>
-                      <span className="cp-subtle">
-                        Class# {s.classNbr}
-                        {showCodes && s.code && `, ${s.code}`}
-                      </span>
-                      {showCodes && detail && (
-                        <span className="cp-sec-dreq">
-                          <DreqBadges dreqs={codeDreqs(detail, s.code)} />
+                {sectionGroups.map((group) => {
+                  const chosen =
+                    strm &&
+                    group.find(
+                      (m) => m.classNbr && my.bySection(strm, m.classNbr)
+                    );
+                  const s = chosen || group[0];
+                  const groupCodes = group
+                    .map((m) => m.code || "")
+                    .filter(Boolean)
+                    .sort();
+                  const merged = groupCodes.length > 1;
+                  return (
+                    <li
+                      key={s.classNbr}
+                      className={
+                        s.status === "cancelled"
+                          ? "cp-section cp-section--cancelled"
+                          : "cp-section"
+                      }
+                    >
+                      <div className="cp-section-head">
+                        <strong>
+                          {s.component} {s.section}
+                        </strong>
+                        <span className="cp-subtle">
+                          {merged
+                            ? groupCodes.join(" / ")
+                            : `Class# ${s.classNbr}${
+                                showCodes && s.code ? `, ${s.code}` : ""
+                              }`}
                         </span>
-                      )}
-                      {s.status === "cancelled" && (
-                        <em className="cp-badge cp-badge--muted">cancelled</em>
-                      )}
-                      {strm && s.classNbr && s.status !== "cancelled" && (
-                        <SectionToggle
-                          chosen={!!my.bySection(strm, s.classNbr)}
-                          busy={busySection === s.classNbr}
-                          label={sectionName(s, showCodes)}
-                          section={s}
-                          strm={strm}
-                          onClick={() => toggleSection(s.classNbr || 0)}
-                        />
-                      )}
-                    </div>
-                    {(s.meetings || []).length ? (
-                      (s.meetings || []).map((m, i) => (
-                        // eslint-disable-next-line react/no-array-index-key
-                        <div key={i} className="cp-section-line">
-                          {meetingText(m)}
-                          {m.facility && (
-                            <span className="cp-subtle"> in {m.facility}</span>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="cp-section-line">TBA</div>
-                    )}
-                    {(s.instructors || []).length > 0 && (
-                      <div className="cp-section-line">
-                        <InstructorList instructors={s.instructors} />
+                        {showCodes && detail && (
+                          <span className="cp-sec-dreq">
+                            <DreqBadges
+                              dreqs={
+                                merged
+                                  ? groupDreqs(detail, groupCodes, allCodes)
+                                  : codeDreqs(detail, s.code)
+                              }
+                            />
+                          </span>
+                        )}
+                        {s.status === "cancelled" && (
+                          <em className="cp-badge cp-badge--muted">
+                            cancelled
+                          </em>
+                        )}
+                        {strm && s.classNbr && s.status !== "cancelled" && (
+                          <SectionToggle
+                            chosen={!!chosen}
+                            busy={group.some((m) => busySection === m.classNbr)}
+                            label={sectionName(s, showCodes && !merged)}
+                            section={s}
+                            strm={strm}
+                            onClick={() => toggleSection(s.classNbr || 0)}
+                          />
+                        )}
                       </div>
-                    )}
-                    <div className="cp-section-line cp-subtle">
-                      {[
-                        s.enrollmentLimit != null &&
-                          `Limit ${s.enrollmentLimit}`,
-                        consentLabel(s.consent),
-                      ]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </div>
-                  </li>
-                ))}
+                      {(s.meetings || []).length ? (
+                        (s.meetings || []).map((m, i) => (
+                          // eslint-disable-next-line react/no-array-index-key
+                          <div key={i} className="cp-section-line">
+                            {meetingText(m)}
+                            {m.facility && (
+                              <span className="cp-subtle">
+                                {" "}
+                                in {m.facility}
+                              </span>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="cp-section-line">TBA</div>
+                      )}
+                      {(s.instructors || []).length > 0 && (
+                        <div className="cp-section-line">
+                          <InstructorList instructors={s.instructors} />
+                        </div>
+                      )}
+                      <div className="cp-section-line cp-subtle">
+                        {[
+                          s.enrollmentLimit != null &&
+                            `Limit ${s.enrollmentLimit}`,
+                          consentLabel(s.consent),
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
               {sectionError && (
                 <p className="cp-sec-note" role="alert">
