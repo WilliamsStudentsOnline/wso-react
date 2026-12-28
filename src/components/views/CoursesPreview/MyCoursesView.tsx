@@ -296,10 +296,11 @@ const TranscriptLine = ({
   const [error, setError] = useState<string | null>(null);
   const [posted, setPosted] = useState<string | null>(null);
   const title = e.title || "";
-  const code = firstCode(e);
   const chips = courseDreqs(e).filter((d) => d.kind === "div");
   const reviewable = !!term && canReviewTerm(term.strm);
   const sections = mainSections((e.sections || []).filter((s) => s.classNbr));
+  // badges follow the chosen section's listing
+  const code = (sections[0] && sections[0].code) || firstCode(e);
   const wso = useAppSelector(getWSO);
   const [termSections, setTermSections] = useState<
     CoursesSectionResponse[] | null
