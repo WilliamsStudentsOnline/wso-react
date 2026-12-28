@@ -42,7 +42,6 @@ const DormtrakMain = lazy(() => import("./views/Dormtrak/DormtrakMain"));
 const FactrakRoutes = lazy(
   () => import("./views/CoursesPreview/FactrakRoutes")
 );
-const BooktrakMain = lazy(() => import("./views/Booktrak/BooktrakMain"));
 const DiningMain = lazy(() => import("./views/Dining/DiningMain"));
 const DailyMessagesCalendar = lazy(
   () => import("./views/DailyMessages/DailyMessagesCalendar")
@@ -209,11 +208,7 @@ const App = () => {
           />
           <Route
             path="booktrak/*"
-            element={
-              <RequireScope token={apiToken} name="booktrak">
-                <BooktrakMain />
-              </RequireScope>
-            }
+            element={<Navigate to="/bulletin?types=exchange" replace />}
           />
           <Route
             path="dormtrak/*"

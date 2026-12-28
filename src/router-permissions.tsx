@@ -17,11 +17,6 @@ interface RoutePermission {
 
 const routePermissions: Record<string, RoutePermission> = {
   admin: { scopes: [scopes.ScopeAdminAll], tokenLevel: 3 },
-  booktrak: { scopes: [scopes.ScopeBooktrak] },
-  "booktrak.write": {
-    scopes: [scopes.ScopeBooktrak, scopes.ScopeBooktrakWrite],
-    tokenLevel: 3,
-  },
   bulletins: { scopes: [scopes.ScopeBulletin, scopes.ScopeUsers] },
   courses: { tokenLevel: 3 },
   "bulletins.edit": {
